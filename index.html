@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker — Free IFTA Calculator | Mapline Ops</title>
+  <meta name="description" content="Free in-browser IFTA quarterly checker: upload ELD/GPS mileage-by-jurisdiction and fuel-card CSVs, get fleet MPG, taxable gallons, tax-paid gallons, and estimated net tax or credit by state and province, plus audit-risk flags for MPG outliers, missing fuel, duplicate receipts, and odometer gaps. Your fleet files never leave your browser.">
+  <link rel="canonical" href="https://maplineops-ifta-checker.pages.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://maplineops-ifta-checker.pages.dev/">
+  <meta property="og:title" content="IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker — Mapline Ops">
+  <meta property="og:description" content="Quarterly IFTA filing-prep worksheet and audit-risk checker from your ELD and fuel-card CSVs. 100% in your browser.">
+  <meta name="theme-color" content="#14213D">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2314213D'/%3E%3Cpath d='M4 15V8h9v7M13 10h4l3 3v2h-7' fill='none' stroke='%23F4EFE6' stroke-width='1.6'/%3E%3Ccircle cx='7.5' cy='16.5' r='1.8' fill='%23C9A227'/%3E%3Ccircle cx='16.5' cy='16.5' r='1.8' fill='%23C9A227'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+
+    :root {
+      --paper: #F4EFE6; --paper-deep: #E9E1D2; --surface: #FFFDF8;
+      --ink: #14213D; --ink-2: #3B4660; --ink-3: #56607A;
+      --rule: #D9CFBE; --rule-strong: #BFB39E; --control-border: #7C7462;
+      --navy: #14213D; --navy-2: #1F3057; --brass: #8A6A12; --brass-deep: #6E5310; --brass-soft: #F3E7C1;
+      --crossed: #8E2F2A; --crossed-tint: #F8E5E1; --crossed-border: #E2ADA6;
+      --ok: #1F5E45; --ok-tint: #E1EFE8; --ok-border: #A6CDBB;
+      --amber: #7A4E00; --amber-tint: #FBF1DC; --amber-border: #E5C88A;
+      --nomad: #4A5168; --nomad-tint: #E6E4DE;
+      --focus: #8A6A12;
+      --shadow: 0 1px 0 rgba(20,33,61,.05), 0 14px 30px -20px rgba(20,33,61,.45);
+      --font-ui: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: var(--brass-deep); text-underline-offset: 2px; }
+    a:hover { color: var(--brass); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+    .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 6px; z-index: 100; }
+    .skip-link:focus { left: 12px; }
+    .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .wrap { width: min(1400px, 100% - 32px); margin-inline: auto; }
+    h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em; }
+    h2 { font-size: clamp(26px, 3vw, 36px); margin: 0 0 6px; line-height: 1.1; }
+    h3 { font-size: 20px; margin: 0 0 8px; }
+    .num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    p { margin: 0 0 12px; }
+
+    .site-header { background: var(--navy); color: #F4EFE6; border-bottom: 3px solid #C9A227; }
+    .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+    .brand-mark { width: 36px; height: 36px; flex: none; }
+    .brand-name { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #C5CCDC; display: block; }
+    .brand-tool { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.15; display: block; }
+    .header-nav { display: flex; gap: 2px; flex-wrap: wrap; }
+    .header-nav a { color: #F4EFE6; text-decoration: none; font-size: 14.5px; font-weight: 600; padding: 8px 10px; border-radius: 6px; }
+    .header-nav a:hover { background: rgba(244,239,230,.12); color: #fff; }
+    .header-nav a.nav-pro { background: #C9A227; color: #14213D; }
+
+    .hero { position: relative; padding: 46px 0 32px; border-bottom: 1px solid var(--rule); background:
+      linear-gradient(rgba(20,33,61,.045) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, rgba(20,33,61,.045) 1px, transparent 1px) 0 0 / 28px 28px, var(--paper); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 600; margin: 0 0 12px; }
+    .eyebrow::before { content: ""; width: 30px; height: 1px; background: var(--brass); }
+    h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.03; margin: 0 0 18px; font-weight: 500; }
+    h1 em { font-style: italic; color: var(--brass-deep); }
+    .lede { font-size: 18.5px; color: var(--ink-2); margin: 0 0 22px; max-width: 60ch; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .hero-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14.5px; color: var(--ink-2); font-weight: 600; }
+    .hero-points li { display: flex; align-items: center; gap: 8px; }
+    .hero-points li::before { content: ""; width: 14px; height: 1px; background: var(--brass); flex: none; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; font-size: 15px; padding: 10px 18px; border-radius: 8px; border: 1.5px solid var(--navy); background: var(--surface); color: var(--navy); cursor: pointer; text-decoration: none; min-height: 44px; }
+    .btn:hover { background: var(--paper-deep); color: var(--navy); }
+    .btn-primary { background: var(--navy); color: #F4EFE6; }
+    .btn-primary:hover { background: var(--navy-2); color: #fff; }
+    .btn-brass { background: #C9A227; border-color: #8A6A12; color: #14213D; }
+    .btn-brass:hover { background: #D9B33A; color: #14213D; }
+    .btn-small { padding: 6px 12px; font-size: 14px; min-height: 38px; }
+    .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+    .btn-link { background: none; border: 0; color: var(--brass-deep); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 600; padding: 4px; min-height: 32px; }
+
+    /* Survey plate (hero map) */
+    .plate { background: var(--surface); border: 1px solid var(--rule-strong); box-shadow: var(--shadow); }
+    .plate-head { background: var(--navy); color: #F4EFE6; padding: 10px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; flex-wrap: wrap; }
+    .plate-head b { font-family: var(--font-display); font-size: 16px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+    .plate-body { padding: 14px 16px 12px; }
+    .plate-foot { border-top: 1px dashed var(--rule-strong); padding: 8px 16px; font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .tilemap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+    .tile { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 4px; font-family: var(--font-mono); font-weight: 600; font-size: clamp(9px, 1.05vw, 13px); line-height: 1; border: 1.5px solid transparent; position: relative; padding: 0; min-width: 0; }
+    button.tile { cursor: pointer; }
+    .tile .tp { font-size: .78em; font-weight: 500; margin-top: 2px; }
+    .tile.st-none { background: #EFEAE0; color: #4A5168; border-color: #CFC6B5; border-style: dashed; }
+    .tile.st-empty { background: #F1ECE2; color: #56607A; border-color: #D9CFBE; }
+    .tile.st-monitoring { background: #DCEBE3; color: #174A36; border-color: #8FBCA7; }
+    .tile.st-approaching { background: #F6E2B3; color: #5E3C00; border-color: #C9A24E; }
+    .tile.st-crossed { background: #8E2F2A; color: #FFF6F4; border-color: #6E221E; }
+    .tile.st-nomad { background: repeating-linear-gradient(45deg, #E3E1DB 0 4px, #D4D2CB 4px 8px); color: #2F3548; border-color: #8C8F9C; }
+    .tile.is-active { outline: 3px solid var(--brass); outline-offset: 1px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+    .legend li { display: flex; align-items: center; gap: 6px; }
+    .sw { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; flex: none; }
+    .sw.st-crossed { background: #8E2F2A; border-color: #6E221E; }
+    .sw.st-approaching { background: #F6E2B3; border-color: #C9A24E; }
+    .sw.st-monitoring { background: #DCEBE3; border-color: #8FBCA7; }
+    .sw.st-nomad { background: repeating-linear-gradient(45deg, #E3E1DB 0 3px, #D4D2CB 3px 6px); border-color: #8C8F9C; }
+    .sw.st-empty { background: #F1ECE2; border-color: #CFC6B5; }
+
+    section.block { padding: 40px 0; border-bottom: 1px solid var(--rule); }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sec-head p { color: var(--ink-2); margin: 0; max-width: 70ch; }
+    .step-no { font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 600; }
+
+    .card { background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: var(--shadow); min-width: 0; }
+    .card-body { padding: 18px 20px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+    .drop { border: 2px dashed var(--control-border); border-radius: 10px; padding: 22px 18px; text-align: center; background: #FBF7EE; }
+    .drop.drag { background: var(--brass-soft); border-color: var(--brass); }
+    .drop p { margin: 6px 0; color: var(--ink-2); }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+    .file-label { display: inline-flex; }
+    .file-input:focus-visible + .file-label { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .src-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+    .src-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; background: var(--surface); flex-wrap: wrap; }
+    .src-list .nm { font-weight: 700; overflow-wrap: anywhere; }
+    .src-list .meta { font-size: 13.5px; color: var(--ink-3); }
+
+    label, .lbl { font-weight: 600; font-size: 14.5px; }
+    input[type="text"], input[type="date"], input[type="search"], select { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--control-border); border-radius: 7px; padding: 8px 10px; min-height: 42px; max-width: 100%; width: 100%; min-width: 0; }
+    .field { display: grid; gap: 5px; margin-bottom: 14px; }
+    .hint { font-size: 13.5px; color: var(--ink-3); }
+    fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+    legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 8px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .seg label { position: relative; display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--control-border); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; font-weight: 700; }
+    .seg label small { font-weight: 500; color: var(--ink-3); font-family: var(--font-mono); font-size: 12px; }
+    .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .seg label:has(input:checked) { background: var(--navy); color: #F4EFE6; border-color: var(--navy); }
+    .seg label:has(input:checked) small { color: #D7DCE8; }
+    .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-weight: 600; }
+    .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--navy); flex: none; }
+
+    .mapper { margin-top: 16px; border: 1px solid var(--amber-border); background: var(--amber-tint); border-radius: 10px; padding: 16px; }
+    .mapper-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+    .preview-scroll { overflow: auto; max-width: 100%; margin-top: 12px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+    table.preview { border-collapse: collapse; font-size: 13px; width: 100%; }
+    table.preview th, table.preview td { padding: 5px 8px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+    table.preview th { background: var(--paper-deep); font-size: 12px; }
+
+    .notice { border-left: 4px solid var(--brass); background: #FBF7EE; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14.5px; color: var(--ink-2); margin: 12px 0 0; }
+    .notice.warn { border-left-color: var(--amber); background: var(--amber-tint); color: #4A3206; }
+    .notice.err { border-left-color: var(--crossed); background: var(--crossed-tint); color: #5E1F1B; }
+
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--surface); border: 1px solid var(--rule-strong); border-top: 4px solid var(--navy); border-radius: 8px; padding: 12px 14px; }
+    .kpi .k { font-size: 13px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+    .kpi .v { font-family: var(--font-mono); font-size: 28px; font-weight: 600; line-height: 1.15; }
+    .kpi .s { font-size: 13px; color: var(--ink-3); }
+    .kpi.k-crossed { border-top-color: var(--crossed); } .kpi.k-crossed .v { color: var(--crossed); }
+    .kpi.k-approaching { border-top-color: #C9A24E; } .kpi.k-approaching .v { color: var(--amber); }
+    .kpi.k-monitoring { border-top-color: var(--ok); } .kpi.k-monitoring .v { color: var(--ok); }
+
+    .results-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 22px; }
+    .detail { min-height: 120px; }
+    .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 14.5px; }
+    .detail dt { color: var(--ink-3); font-weight: 600; }
+    .detail dd { margin: 0; }
+
+    .toolbar { display: flex; gap: 10px 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar .field { margin: 0; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font: inherit; font-size: 14px; font-weight: 600; border: 1.5px solid var(--control-border); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 13px; cursor: pointer; min-height: 38px; }
+    .chip[aria-pressed="true"] { background: var(--navy); color: #F4EFE6; border-color: var(--navy); }
+
+    .table-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--surface); }
+    table.states { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    table.states th, table.states td { padding: 10px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+    table.states thead th { background: var(--navy); color: #F4EFE6; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; position: sticky; top: 0; }
+    table.states td.n, table.states th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table.states tbody tr:hover { background: #FBF7EE; }
+    .st-name { font-weight: 700; }
+    .st-code { font-family: var(--font-mono); color: var(--ink-3); font-size: 12.5px; margin-left: 6px; }
+    .st-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+    .rule-txt { font-size: 13px; color: var(--ink-2); display: block; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1.5px solid; white-space: nowrap; }
+    .badge::before { font-family: var(--font-mono); }
+    .badge.b-crossed { background: var(--crossed-tint); color: #6E221E; border-color: var(--crossed-border); }
+    .badge.b-crossed::before { content: "▲"; }
+    .badge.b-approaching { background: var(--amber-tint); color: #5E3C00; border-color: var(--amber-border); }
+    .badge.b-approaching::before { content: "◆"; }
+    .badge.b-monitoring { background: var(--ok-tint); color: #174A36; border-color: var(--ok-border); }
+    .badge.b-monitoring::before { content: "●"; }
+    .badge.b-nomad { background: var(--nomad-tint); color: #2F3548; border-color: #A9ABB6; }
+    .badge.b-nomad::before { content: "—"; }
+    .badge.b-empty { background: #F1ECE2; color: #3B4660; border-color: #CFC6B5; }
+
+    .meter { position: relative; height: 12px; background: #E9E1D2; border-radius: 6px; min-width: 120px; overflow: hidden; border: 1px solid #CFC6B5; }
+    .meter > span { display: block; height: 100%; border-radius: 6px 0 0 6px; }
+    .meter.m-crossed > span { background: #8E2F2A; }
+    .meter.m-approaching > span { background: #C08A1E; }
+    .meter.m-monitoring > span { background: #2F7A5B; }
+    .meter .tick { position: absolute; top: 0; bottom: 0; left: 75%; width: 0; border-left: 2px dashed #14213D; opacity: .55; }
+    .prog-cell { display: grid; gap: 4px; min-width: 150px; }
+    .prog-cell .pl { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); }
+
+    .issues details { border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); padding: 8px 14px; margin-top: 14px; }
+    .issues summary { cursor: pointer; font-weight: 700; }
+    .issues ul { margin: 8px 0; padding-left: 20px; font-size: 14px; }
+
+    .export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
+    .export-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    .ref-table td, .ref-table th { font-size: 14px; }
+    .pro { background: var(--navy); color: #F4EFE6; }
+    .pro h2, .pro h3 { color: #F4EFE6; }
+    .pro .step-no { color: #E2C46A; }
+    .pro p { color: #D7DCE8; }
+    .pro-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .pro ul.pack { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+    .pro ul.pack li { display: flex; gap: 12px; align-items: flex-start; }
+    .pro ul.pack li::before { content: ""; width: 10px; height: 10px; margin-top: 8px; background: #C9A227; transform: rotate(45deg); flex: none; }
+    .pro ul.pack b { color: #fff; }
+    .price-card { background: #F4EFE6; color: var(--ink); border-radius: 12px; padding: 22px; border: 3px solid #C9A227; }
+    .price-card .price { font-family: var(--font-display); font-size: 48px; line-height: 1; font-weight: 600; }
+    .price-card .price small { font-family: var(--font-ui); font-size: 15px; color: var(--ink-3); font-weight: 600; }
+    .price-card a.btn { width: 100%; margin-top: 12px; }
+    .price-card .step-no { color: var(--brass-deep); }
+    .price-card .hint { color: var(--ink-2); }
+    .faq details { border-bottom: 1px solid var(--rule-strong); padding: 10px 0; }
+    .faq summary { cursor: pointer; font-weight: 700; font-size: 16.5px; }
+
+    .site-footer { background: var(--navy); color: #D7DCE8; padding: 30px 0; font-size: 14px; }
+    .site-footer strong { color: #F4EFE6; }
+    .site-footer p { margin: 0 0 8px; }
+    .site-footer a { color: #E2C46A; }
+
+    .card, .card-body, .table-scroll, .wrap, .results-layout > *, .grid-2 > *, .export-grid > *, .pro-grid > * { min-width: 0; }
+
+    @media (max-width: 1040px) {
+      .hero-grid, .results-layout, .pro-grid, .export-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tile { font-size: clamp(10px, 1.8vw, 14px); }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: min(1400px, 100% - 24px); }
+      .grid-2, .grid-3, .mapper-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .seg { grid-template-columns: minmax(0, 1fr); }
+      .header-nav { width: 100%; }
+      section.block { padding: 30px 0; }
+      .tilemap { gap: 3px; }
+      .tile .tp { display: none; }
+      table.states, table.states thead, table.states tbody, table.states tr, table.states td { display: block; }
+      table.states thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+      table.states tr { border-bottom: 1px solid var(--rule-strong); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+      table.states td { border: 0; padding: 3px 0; text-align: left !important; }
+      table.states td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-family: var(--font-ui); }
+      table.states td.c-state { grid-column: 1 / -1; }
+      table.states td.c-state::before, table.states td.c-prog::before { display: none; }
+      table.states td.c-prog { grid-column: 1 / -1; }
+      table.states td.c-status { grid-column: 1 / -1; }
+      .table-scroll { overflow-x: visible; }
+    }
+    .legend li[hidden] { display: none; }
+
+    /* ---- IFTA trip-sheet identity ---- */
+    .logbook { background: var(--surface); border: 1px solid var(--rule-strong); box-shadow: var(--shadow); position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(20,33,61,.06) 31px 32px); }
+    .logbook::before, .logbook::after { content: ""; position: absolute; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 1px solid var(--rule-strong); }
+    .logbook::before { left: -7px; } .logbook::after { right: -7px; }
+    .log-head { background: var(--navy); color: #F4EFE6; padding: 10px 18px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 3px dashed #C9A227; }
+    .log-odo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 8px; flex-wrap: wrap; }
+    .odo-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+    .odo { font-family: var(--font-mono); font-weight: 600; font-size: clamp(24px, 3vw, 34px); letter-spacing: .12em; background: #14213D; color: #F4EFE6; padding: 4px 10px; border-radius: 4px; border: 2px solid #3B4660; box-shadow: inset 0 2px 4px rgba(0,0,0,.45); }
+    .log-lines { margin: 0; padding: 4px 18px 8px; display: grid; gap: 0; }
+    .log-lines div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dotted var(--rule-strong); }
+    .log-lines dt { color: var(--ink-2); font-weight: 600; }
+    .log-lines dd { margin: 0; font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .log-stamps { list-style: none; padding: 10px 18px 4px; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .stamp { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #6E221E; border: 2px solid #8E2F2A; border-radius: 4px; padding: 3px 8px; transform: rotate(-1.5deg); background: #FFF6F4; }
+    .stamp.ok { color: #174A36; border-color: #1F5E45; background: #E1EFE8; }
+    .log-foot { margin: 6px 0 0; padding: 8px 18px 12px; border-top: 1px dashed var(--rule-strong); font-size: 12.5px; color: var(--ink-3); }
+
+    .quarter-card { margin-bottom: 20px; }
+    .quarter-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+    .quarter-row .field { margin: 0; }
+    input[type="text"].rate-input, .rate-input { width: 110px; font-family: var(--font-mono); text-align: right; min-height: 38px; padding: 6px 8px; }
+    .rate-input[aria-invalid="true"] { border-color: var(--crossed); }
+    .rates-scroll { max-height: 620px; overflow: auto; }
+    .kpi.k-bad { border-top-color: var(--crossed); } .kpi.k-bad .v { color: var(--crossed); }
+    .kpi.k-warn { border-top-color: #C9A24E; } .kpi.k-warn .v { color: var(--amber); }
+    .kpi.k-ok { border-top-color: var(--ok); } .kpi.k-ok .v { color: var(--ok); }
+    td.neg { color: var(--ok); } td.pos { color: var(--ink); }
+    table.states tfoot th, table.states tfoot td { background: var(--paper-deep); font-weight: 700; border-top: 2px solid var(--rule-strong); }
+    .empty-cell { color: var(--ink-3); text-align: center !important; padding: 18px !important; }
+    .tag-nofuel { display: inline-block; margin-left: 8px; font-size: 11.5px; font-weight: 700; color: #5E3C00; background: var(--amber-tint); border: 1px solid var(--amber-border); border-radius: 999px; padding: 1px 7px; }
+
+    .flag-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .flag { background: var(--surface); border: 1px solid var(--rule-strong); border-left: 6px solid var(--nomad); border-radius: 8px; padding: 12px 16px; }
+    .flag p { margin: 4px 0 0; color: var(--ink-2); }
+    .flag.sev-high { border-left-color: var(--crossed); }
+    .flag.sev-medium { border-left-color: #C08A1E; }
+    .flag.sev-low { border-left-color: #8C8F9C; }
+    .flag-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .flag-type { font-weight: 700; }
+    .flag-meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-3); }
+    .sev { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; padding: 2px 7px; border-radius: 4px; border: 1px solid; }
+    .sev-high .sev { color: #6E221E; border-color: var(--crossed-border); background: var(--crossed-tint); }
+    .sev-medium .sev { color: #5E3C00; border-color: var(--amber-border); background: var(--amber-tint); }
+    .sev-low .sev { color: #2F3548; border-color: #A9ABB6; background: var(--nomad-tint); }
+    .flag-empty { padding: 14px 16px; border: 1px dashed var(--rule-strong); border-radius: 8px; color: var(--ink-2); background: var(--surface); }
+    .flag-empty.ok { border-color: var(--ok-border); background: var(--ok-tint); color: #174A36; }
+    @media (max-width: 720px) {
+      .quarter-row { grid-template-columns: minmax(0, 1fr); }
+      table.states tfoot, table.states tfoot tr, table.states tfoot td, table.states tfoot th { display: block; }
+      table.states tfoot tr { padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+      table.states tfoot td { text-align: left !important; padding: 3px 0; }
+      table.states tfoot td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-family: var(--font-ui); }
+    }
+  </style>
+</head>
+<script type="text/plain" id="sample-miles">
+Date,Vehicle,Jurisdiction,Miles,Odometer Start,Odometer End
+2026-10-03,T-101,AZ,175,412380,412555
+2026-10-03,T-101,NM,163,412555,412718
+2026-10-03,T-101,TX,419,412718,413137
+2026-10-04,T-101,OK,224,413137,413361
+2026-10-04,T-101,KS,164,413361,413525
+2026-10-04,T-101,MO,256,413525,413781
+2026-10-10,T-101,MO,260,413781,414041
+2026-10-10,T-101,KS,168,414041,414209
+2026-10-10,T-101,OK,210,414209,414419
+2026-10-11,T-101,TX,433,414419,414852
+2026-10-11,T-101,NM,179,414852,415031
+2026-10-11,T-101,AZ,171,415031,415202
+2026-10-17,T-101,AZ,187,415202,415389
+2026-10-17,T-101,NM,157,415389,415546
+2026-10-17,T-101,TX,414,415546,415960
+2026-10-18,T-101,OK,222,415960,416182
+2026-10-18,T-101,KS,171,416182,416353
+2026-10-18,T-101,MO,240,416353,416593
+2026-10-24,T-101,MO,259,416593,416852
+2026-10-24,T-101,KS,152,416852,417004
+2026-10-24,T-101,OK,199,417004,417203
+2026-10-25,T-101,TX,413,417203,417616
+2026-10-25,T-101,NM,167,417616,417783
+2026-10-25,T-101,AZ,180,417783,417963
+2026-10-31,T-101,AZ,174,417963,418137
+2026-10-31,T-101,NM,163,418137,418300
+2026-10-31,T-101,TX,414,418300,418714
+2026-11-01,T-101,OK,216,418714,418930
+2026-11-01,T-101,KS,156,418930,419086
+2026-11-01,T-101,MO,246,419086,419332
+2026-11-07,T-101,MO,264,419332,419596
+2026-11-07,T-101,KS,160,419596,419756
+2026-11-07,T-101,OK,223,419756,419979
+2026-11-08,T-101,TX,432,419979,420411
+2026-11-08,T-101,NM,159,420411,420570
+2026-11-08,T-101,AZ,178,420570,420748
+2026-11-14,T-101,AZ,168,420748,420916
+2026-11-14,T-101,NM,160,420916,421076
+2026-11-14,T-101,TX,433,421076,421509
+2026-11-15,T-101,OK,215,421509,421724
+2026-11-15,T-101,KS,155,421724,421879
+2026-11-15,T-101,MO,261,421879,422140
+2026-11-21,T-101,MO,246,422140,422386
+2026-11-21,T-101,KS,163,422386,422549
+2026-11-21,T-101,OK,212,422549,422761
+2026-11-22,T-101,TX,413,422761,423174
+2026-11-22,T-101,NM,164,423174,423338
+2026-11-22,T-101,AZ,180,423338,423518
+2026-11-28,T-101,AZ,184,423518,423702
+2026-11-28,T-101,NM,175,423702,423877
+2026-11-28,T-101,TX,434,423877,424311
+2026-11-29,T-101,OK,221,424311,424532
+2026-11-29,T-101,KS,149,424532,424681
+2026-11-29,T-101,MO,252,424681,424933
+2026-12-05,T-101,MO,250,424933,425183
+2026-12-05,T-101,KS,166,425183,425349
+2026-12-05,T-101,OK,218,425349,425567
+2026-12-06,T-101,TX,423,425567,425990
+2026-12-06,T-101,NM,156,425990,426146
+2026-12-06,T-101,AZ,171,426146,426317
+2026-12-12,T-101,AZ,194,426317,426511
+2026-12-12,T-101,NM,174,426511,426685
+2026-12-12,T-101,TX,423,426685,427108
+2026-12-13,T-101,OK,210,427108,427318
+2026-12-13,T-101,KS,153,427318,427471
+2026-12-13,T-101,MO,251,427471,427722
+2026-12-19,T-101,MO,260,427722,427982
+2026-12-19,T-101,KS,153,427982,428135
+2026-12-19,T-101,OK,218,428135,428353
+2026-12-20,T-101,TX,431,428353,428784
+2026-12-20,T-101,NM,169,428784,428953
+2026-12-20,T-101,AZ,177,428953,429130
+2026-10-04,T-102,AZ,109,288915,289024
+2026-10-04,T-102,CA,263,289024,289287
+2026-10-04,T-102,NV,292,289287,289579
+2026-10-05,T-102,UT,298,289579,289877
+2026-10-09,T-102,UT,320,289877,290197
+2026-10-09,T-102,NV,296,290197,290493
+2026-10-09,T-102,CA,255,290493,290748
+2026-10-10,T-102,AZ,122,290748,290870
+2026-10-15,T-102,AZ,129,290870,290999
+2026-10-15,T-102,CA,266,290999,291265
+2026-10-15,T-102,NV,294,291265,291559
+2026-10-16,T-102,UT,312,291559,291871
+2026-10-21,T-102,UT,302,291871,292173
+2026-10-21,T-102,NV,293,292173,292466
+2026-10-21,T-102,CA,271,292466,292737
+2026-10-22,T-102,AZ,116,292737,292853
+2026-10-28,T-102,AZ,126,292853,292979
+2026-10-28,T-102,CA,255,292979,293234
+2026-10-28,T-102,NV,285,293234,293519
+2026-10-29,T-102,UT,300,293519,293819
+2026-11-03,T-102,UT,304,293819,294123
+2026-11-03,T-102,NV,284,294123,294407
+2026-11-03,T-102,CA,254,294407,294661
+2026-11-04,T-102,AZ,109,294661,294770
+2026-11-09,T-102,AZ,126,294770,294896
+2026-11-09,T-102,CA,258,295039,295297
+2026-11-09,T-102,NV,302,295297,295599
+2026-11-10,T-102,UT,304,295599,295903
+2026-11-16,T-102,UT,312,295903,296215
+2026-11-16,T-102,NV,281,296215,296496
+2026-11-16,T-102,CA,259,296496,296755
+2026-11-17,T-102,AZ,118,296755,296873
+2026-11-22,T-102,AZ,126,296873,296999
+2026-11-22,T-102,CA,272,296999,297271
+2026-11-22,T-102,NV,298,297271,297569
+2026-11-23,T-102,UT,300,297569,297869
+2026-11-29,T-102,UT,302,297869,298171
+2026-11-29,T-102,NV,292,298171,298463
+2026-11-29,T-102,CA,274,298463,298737
+2026-11-30,T-102,AZ,128,298737,298865
+2026-12-06,T-102,AZ,122,298865,298987
+2026-12-06,T-102,CA,263,298987,299250
+2026-12-06,T-102,NV,294,299250,299544
+2026-12-07,T-102,UT,309,299544,299853
+2026-12-13,T-102,UT,313,299853,300166
+2026-12-13,T-102,NV,286,300166,300452
+2026-12-13,T-102,CA,265,300452,300717
+2026-12-14,T-102,AZ,129,300717,300846
+2026-12-20,T-102,AZ,125,300846,300971
+2026-12-20,T-102,CA,252,300971,301223
+2026-12-20,T-102,NV,284,301223,301507
+2026-12-21,T-102,UT,319,301507,301826
+2026-12-26,T-102,UT,319,301826,302145
+2026-12-26,T-102,NV,289,302145,302434
+2026-12-26,T-102,CA,262,302434,302696
+2026-12-27,T-102,AZ,109,302696,302805
+2026-10-06,T-103,AZ,92,531204,531296
+2026-10-06,T-103,NM,152,531296,531448
+2026-10-06,T-103,CO,325,531448,531773
+2026-10-07,T-103,KS,185,531773,531958
+2026-10-07,T-103,MO,125,531958,532083
+2026-10-07,T-103,IL,249,532083,532332
+2026-10-08,T-103,OH,364,532332,532696
+2026-10-13,T-103,OH,372,532696,533068
+2026-10-13,T-103,IL,273,533068,533341
+2026-10-13,T-103,MO,120,533341,533461
+2026-10-14,T-103,KS,192,533461,533653
+2026-10-14,T-103,CO,322,533653,533975
+2026-10-14,T-103,NM,130,533975,534105
+2026-10-15,T-103,AZ,85,534105,534190
+2026-10-20,T-103,AZ,104,534190,534294
+2026-10-20,T-103,NM,133,534294,534427
+2026-10-20,T-103,CO,333,534427,534760
+2026-10-21,T-103,KS,203,534760,534963
+2026-10-21,T-103,MO,130,534963,535093
+2026-10-21,T-103,IL,265,535093,535358
+2026-10-22,T-103,OH,370,535358,535728
+2026-10-27,T-103,OH,357,535728,536085
+2026-10-27,T-103,IL,255,536085,536340
+2026-10-27,T-103,MO,113,536340,536453
+2026-10-28,T-103,KS,184,536453,536637
+2026-10-28,T-103,CO,334,536637,536971
+2026-10-28,T-103,NM,139,536971,537110
+2026-10-29,T-103,AZ,89,537110,537199
+2026-11-04,T-103,AZ,97,537199,537296
+2026-11-04,T-103,NM,148,537296,537444
+2026-11-04,T-103,CO,335,537444,537779
+2026-11-05,T-103,KS,203,537779,537982
+2026-11-05,T-103,MO,125,537982,538107
+2026-11-05,T-103,IL,254,538107,538361
+2026-11-06,T-103,OH,365,538361,538726
+2026-11-11,T-103,OH,352,538726,539078
+2026-11-11,T-103,IL,270,539078,539348
+2026-11-11,T-103,MO,116,539348,539464
+2026-11-12,T-103,KS,183,539464,539647
+2026-11-12,T-103,CO,321,539647,539968
+2026-11-12,T-103,NM,142,539968,540110
+2026-11-13,T-103,AZ,93,540110,540203
+2026-11-18,T-103,AZ,83,540203,540286
+2026-11-18,T-103,NM,152,540286,540438
+2026-11-18,T-103,CO,323,540438,540761
+2026-11-19,T-103,KS,199,540761,540960
+2026-11-19,T-103,MO,113,540960,541073
+2026-11-19,T-103,IL,270,541073,541343
+2026-11-20,T-103,OH,369,541343,541712
+2026-11-25,T-103,OH,374,541712,542086
+2026-11-25,T-103,IL,267,542086,542353
+2026-11-25,T-103,MO,112,542353,542465
+2026-11-26,T-103,KS,195,542465,542660
+2026-11-26,T-103,CO,328,542660,542988
+2026-11-26,T-103,NM,154,542988,543142
+2026-11-27,T-103,AZ,90,543142,543232
+2026-12-02,T-103,AZ,86,543232,543318
+2026-12-02,T-103,NM,153,543318,543471
+2026-12-02,T-103,CO,319,543471,543790
+2026-12-03,T-103,KS,198,543790,543988
+2026-12-03,T-103,MO,127,543988,544115
+2026-12-03,T-103,IL,255,544115,544370
+2026-12-04,T-103,OH,355,544370,544725
+2026-12-09,T-103,OH,348,544725,545073
+2026-12-09,T-103,IL,267,545073,545340
+2026-12-09,T-103,MO,120,545340,545460
+2026-12-10,T-103,KS,179,545460,545639
+2026-12-10,T-103,CO,338,545639,545977
+2026-12-10,T-103,NM,134,545977,546111
+2026-12-11,T-103,AZ,100,546111,546211
+2026-12-16,T-103,AZ,102,546211,546313
+2026-12-16,T-103,NM,146,546313,546459
+2026-12-16,T-103,CO,335,546459,546794
+2026-12-17,T-103,KS,182,546794,546976
+2026-12-17,T-103,MO,130,546976,547106
+2026-12-17,T-103,IL,263,547106,547369
+2026-12-18,T-103,OH,352,547369,547721
+2026-12-23,T-103,OH,374,547721,548095
+2026-12-23,T-103,IL,265,548095,548360
+2026-12-23,T-103,MO,122,548360,548482
+2026-12-24,T-103,KS,181,548482,548663
+2026-12-24,T-103,CO,334,548663,548997
+2026-12-24,T-103,NM,144,548997,549141
+2026-12-25,T-103,AZ,88,549141,549229
+</script>
+<script type="text/plain" id="sample-fuel">
+Transaction Date,Unit,State,Gallons,Total Amount,Merchant,City,Receipt No
+2026-10-03,T-101,AZ,142.500,648.23,Pilot,Kingman,FT-7001
+2026-10-04,T-102,AZ,110.400,502.54,Flying J,Ehrenberg,FT-7025
+2026-10-05,T-101,TX,128.200,539.55,Love's,Amarillo,FT-7002
+2026-10-05,T-102,CA,121.800,781.86,Pilot,Barstow,FT-7026
+2026-10-06,T-103,AZ,98.200,446.63,Pilot,Flagstaff,FT-7053
+2026-10-07,T-102,NV,104.200,552.34,Love's,Wells,FT-7027
+2026-10-07,T-103,CO,132.400,577.52,Love's,Pueblo,FT-7054
+2026-10-09,T-102,UT,118.600,531.02,TA,Salt Lake City,FT-7028
+2026-10-09,T-103,MO,90.500,378.44,TA,Kansas City,FT-7055
+2026-10-10,T-101,MO,118.000,493.28,TA,Joplin,FT-7003
+2026-10-11,T-103,IL,121.600,572.47,Pilot,Effingham,FT-7056
+2026-10-12,T-101,OK,96.400,390.34,Love's,Oklahoma City,FT-7004
+2026-10-13,T-103,OH,110.300,484.93,TA,Dayton,FT-7057
+2026-10-15,T-102,AZ,108.900,495.22,Flying J,Ehrenberg,FT-7029
+2026-10-16,T-102,CA,124.500,799.09,Pilot,Barstow,FT-7030
+2026-10-17,T-101,AZ,139.800,635.98,Pilot,Kingman,FT-7005
+2026-10-18,T-102,NV,101.700,538.96,Love's,Wells,FT-7031
+2026-10-19,T-101,TX,131.600,554.28,Love's,Amarillo,FT-7006
+2026-10-19,T-101,TX,131.600,554.28,Love's,Amarillo,FT-7132
+2026-10-20,T-103,AZ,96.800,440.53,Pilot,Flagstaff,FT-7058
+2026-10-21,T-102,UT,116.300,520.80,TA,Salt Lake City,FT-7032
+2026-10-21,T-103,CO,135.100,588.71,Love's,Pueblo,FT-7059
+2026-10-23,T-103,MO,92.200,385.12,TA,Kansas City,FT-7060
+2026-10-24,T-101,MO,121.300,506.83,TA,Joplin,FT-7007
+2026-10-25,T-103,IL,118.900,560.11,Pilot,Effingham,FT-7061
+2026-10-26,T-101,KS,88.000,362.16,Petro,Salina,FT-7008
+2026-10-27,T-103,OH,112.700,495.62,TA,Dayton,FT-7062
+2026-10-28,T-102,AZ,112.100,509.72,Flying J,Ehrenberg,FT-7033
+2026-10-29,T-102,CA,119.600,768.02,Pilot,Barstow,FT-7034
+2026-10-31,T-101,AZ,144.100,655.84,Pilot,Kingman,FT-7009
+2026-10-31,T-102,NV,106.000,561.78,Love's,Wells,FT-7035
+2026-11-02,T-101,TX,126.900,534.57,Love's,Amarillo,FT-7010
+2026-11-03,T-102,UT,117.900,527.88,TA,Salt Lake City,FT-7036
+2026-11-04,T-103,AZ,99.400,452.22,Pilot,Flagstaff,FT-7063
+2026-11-05,T-103,CO,130.800,570.37,Love's,Pueblo,FT-7064
+2026-11-07,T-101,MO,119.700,500.59,TA,Joplin,FT-7011
+2026-11-07,T-103,MO,89.700,375.05,TA,Kansas City,FT-7065
+2026-11-09,T-101,OK,101.200,410.21,Love's,Oklahoma City,FT-7012
+2026-11-09,T-102,AZ,109.500,498.36,Flying J,Ehrenberg,FT-7037
+2026-11-09,T-103,IL,123.000,579.56,Pilot,Effingham,FT-7066
+2026-11-10,T-102,CA,122.700,787.46,Pilot,Barstow,FT-7038
+2026-11-11,T-103,OH,109.600,482.47,TA,Dayton,FT-7067
+2026-11-12,T-102,NV,103.800,550.01,Love's,Wells,FT-7039
+2026-11-14,T-101,AZ,140.600,639.93,Pilot,Kingman,FT-7013
+2026-11-16,T-101,TX,133.400,561.93,Love's,Amarillo,FT-7014
+2026-11-16,T-102,UT,115.400,516.79,TA,Salt Lake City,FT-7040
+2026-11-18,T-103,AZ,97.500,443.69,Pilot,Flagstaff,FT-7068
+2026-11-19,T-103,CO,133.600,582.64,Love's,Pueblo,FT-7069
+2026-11-21,T-101,MO,117.500,490.84,TA,Joplin,FT-7015
+2026-11-21,T-103,MO,91.400,382.07,TA,Kansas City,FT-7070
+2026-11-22,T-102,AZ,111.300,506.02,Flying J,Ehrenberg,FT-7041
+2026-11-23,T-101,KS,91.800,378.43,Petro,Salina,FT-7016
+2026-11-23,T-102,CA,120.900,776.52,Pilot,Barstow,FT-7042
+2026-11-23,T-103,IL,120.200,565.92,Pilot,Effingham,FT-7071
+2026-11-25,T-102,NV,105.100,556.88,Love's,Wells,FT-7043
+2026-11-25,T-103,OH,111.800,492.29,TA,Dayton,FT-7072
+2026-11-28,T-101,AZ,143.300,652.09,Pilot,Kingman,FT-7017
+2026-11-29,T-102,UT,119.200,534.21,TA,Salt Lake City,FT-7044
+2026-11-30,T-101,TX,129.000,542.80,Love's,Amarillo,FT-7018
+2026-12-02,T-103,AZ,98.900,450.34,Pilot,Flagstaff,FT-7073
+2026-12-03,T-103,CO,131.900,575.35,Love's,Pueblo,FT-7074
+2026-12-05,T-101,MO,120.400,503.30,TA,Joplin,FT-7019
+2026-12-05,T-103,MO,90.100,376.26,TA,Kansas City,FT-7075
+2026-12-06,T-102,AZ,110.000,500.76,Flying J,Ehrenberg,FT-7045
+2026-12-07,T-101,OK,98.600,399.20,Love's,Oklahoma City,FT-7020
+2026-12-07,T-102,CA,123.300,791.41,Pilot,Barstow,FT-7046
+2026-12-07,T-103,IL,122.400,576.40,Pilot,Effingham,FT-7076
+2026-12-09,T-102,NV,102.600,544.02,Love's,Wells,FT-7047
+2026-12-09,T-103,OH,110.900,487.65,TA,Dayton,FT-7077
+2026-12-12,T-101,AZ,141.000,641.61,Pilot,Kingman,FT-7021
+2026-12-13,T-102,UT,116.800,523.57,TA,Salt Lake City,FT-7048
+2026-12-14,T-101,TX,130.200,548.43,Love's,Amarillo,FT-7022
+2026-12-16,T-103,AZ,97.100,442.07,Pilot,Flagstaff,FT-7078
+2026-12-17,T-103,CO,134.200,584.83,Love's,Pueblo,FT-7079
+2026-12-19,T-101,MO,118.900,496.89,TA,Joplin,FT-7023
+2026-12-19,T-103,MO,92.800,387.52,TA,Kansas City,FT-7080
+2026-12-20,T-102,AZ,112.600,512.49,Flying J,Ehrenberg,FT-7049
+2026-12-21,T-101,KS,86.500,356.45,Petro,Salina,FT-7024
+2026-12-21,T-102,CA,121.100,777.08,Pilot,Barstow,FT-7050
+2026-12-21,T-103,IL,119.500,563.00,Pilot,Effingham,FT-7081
+2026-12-23,T-102,NV,104.900,556.24,Love's,Wells,FT-7051
+2026-12-23,T-103,OH,112.100,492.99,TA,Dayton,FT-7082
+2026-12-26,T-102,UT,118.100,528.79,TA,Salt Lake City,FT-7052
+</script>
+<body>
+  <a class="skip-link" href="#main">Skip to checker</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" id="top">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="4" fill="#F4EFE6"/><path d="M4 15V8h9v7M13 10h4l3 3v2h-7" fill="none" stroke="#14213D" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="16.5" r="1.8" fill="#8A6A12"/><circle cx="16.5" cy="16.5" r="1.8" fill="#8A6A12"/></svg>
+        <span><span class="brand-name">Mapline Ops</span><span class="brand-tool">IFTA Quarterly Fuel Tax Checker</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Page sections">
+        <a href="#data">Files</a>
+        <a href="#results">Quarter</a>
+        <a href="#flags">Audit flags</a>
+        <a href="#rates">Rates</a>
+        <a href="#export">Export</a>
+        <a href="#pro" class="nav-pro">Pro Pack</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">Free · runs in your browser · Q4 2026 returns due Feb 1, 2027</p>
+            <h1>Check the quarter <em>before the auditor does.</em></h1>
+            <p class="lede">Drop in your ELD or GPS mileage-by-jurisdiction CSV and your fuel-card receipts. The checker works out fleet MPG, taxable gallons, tax-paid gallons, and the estimated net tax or credit for every state and province, then flags the gaps that tend to draw IFTA audit questions: impossible MPG, miles in a state with no fuel, duplicate receipts, and broken odometer readings.</p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" id="btn-sample-hero">Load the sample 3-truck fleet</button>
+              <a class="btn" href="#data">Upload my CSVs</a>
+            </div>
+            <ul class="hero-points">
+              <li>ELD / GPS mileage + fuel-card CSVs</li>
+              <li>Editable Q4 2026 diesel rate table</li>
+              <li>Kentucky &amp; Virginia surcharge lines</li>
+              <li>Fleet files never leave your browser</li>
+            </ul>
+          </div>
+          <figure class="logbook" style="margin:0" aria-labelledby="log-cap">
+            <figcaption class="log-head" id="log-cap"><span>Quarter trip sheet</span><span id="hero-q">Q4 2026 · sample fleet</span></figcaption>
+            <div class="log-odo" aria-hidden="true"><span class="odo-label">Fleet miles</span><span class="odo" id="hero-odo">048522</span></div>
+            <dl class="log-lines">
+              <div><dt>Tax-paid gallons</dt><dd id="hero-gal">9,545.4</dd></div>
+              <div><dt>Fleet average MPG</dt><dd id="hero-mpg">5.08</dd></div>
+              <div><dt>Jurisdictions</dt><dd id="hero-jur">12</dd></div>
+              <div><dt id="hero-net-k">Estimated net credit</dt><dd id="hero-net">−$260.10</dd></div>
+            </dl>
+            <ul class="log-stamps" id="hero-stamps" aria-label="Sample audit flags"></ul>
+            <p class="log-foot">Fictional sample: Red Mesa Freight LLC · 3 trucks · AZ base</p>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" id="data" aria-labelledby="data-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="step-no">Step 1 · Files</p>
+            <h2 id="data-h">Bring in mileage and fuel receipts</h2>
+            <p>Add your ELD/GPS mileage-by-jurisdiction export and your fuel-card receipt export. Columns are detected automatically; change any mapping before importing. Both files are parsed on your device.</p>
+          </div>
+        </div>
+        <div class="card quarter-card"><div class="card-body quarter-row">
+          <div class="field"><label for="quarter">Reporting quarter</label>
+            <select id="quarter">
+              <option value="2026Q4" selected>Q4 2026 · due Feb 1, 2027</option>
+              <option value="2026Q3">Q3 2026 · Jul 1–Sep 30</option>
+              <option value="2027Q1">Q1 2027 · Jan 1–Mar 31</option>
+              <option value="">All dates in the files</option>
+            </select>
+            <span class="hint">Rows dated outside the quarter are left out and counted in the flags.</span>
+          </div>
+          <div class="field"><label for="base-jur">Base jurisdiction (optional)</label><input type="text" id="base-jur" maxlength="40" placeholder="e.g. AZ" autocomplete="off"><span class="hint">Shown on the export header only.</span></div>
+        </div></div>
+
+        <div class="grid-2">
+          <div class="card intake"><div class="card-body">
+            <p class="step-no">A · Mileage</p>
+            <div class="drop" id="drop-miles">
+              <h3>ELD / GPS mileage by jurisdiction</h3>
+              <p>Drop a mileage CSV here, or choose a file. Needs a jurisdiction and miles (or odometer start and end).</p>
+              <input type="file" id="file-miles" class="file-input" accept=".csv,.tsv,.txt,text/csv">
+              <label for="file-miles" class="btn btn-primary file-label">Choose mileage CSV</label>
+            </div>
+            <p class="hint" style="margin-top:8px"><a href="sample/sample-eld-mileage-by-jurisdiction-q4-2026.csv" download>Download sample mileage CSV</a></p>
+            <ul class="src-list" id="src-miles"><li><span class="meta">No mileage file loaded.</span></li></ul>
+          </div></div>
+          <div class="card intake"><div class="card-body">
+            <p class="step-no">B · Fuel</p>
+            <div class="drop" id="drop-fuel">
+              <h3>Fuel-card purchase receipts</h3>
+              <p>Drop a fuel-card CSV here, or choose a file. Needs a jurisdiction and gallons. Non-diesel lines (DEF, reefer) are skipped when a product column is mapped.</p>
+              <input type="file" id="file-fuel" class="file-input" accept=".csv,.tsv,.txt,text/csv">
+              <label for="file-fuel" class="btn btn-primary file-label">Choose fuel CSV</label>
+            </div>
+            <p class="hint" style="margin-top:8px"><a href="sample/sample-fuel-card-receipts-q4-2026.csv" download>Download sample fuel-card CSV</a></p>
+            <ul class="src-list" id="src-fuel"><li><span class="meta">No fuel file loaded.</span></li></ul>
+          </div></div>
+        </div>
+        <div class="hero-actions" style="margin:16px 0 0">
+          <button type="button" class="btn" id="btn-sample">Load sample data</button>
+          <button type="button" class="btn" id="btn-clear">Clear all files</button>
+        </div>
+        <p id="data-status" class="notice" role="status" aria-live="polite">No files loaded yet. Load the sample or upload your CSVs.</p>
+        <div class="issues" id="issues"></div>
+
+        <div class="mapper" id="mapper" hidden>
+          <h3 id="mapper-h">Map the columns</h3>
+          <p class="hint" id="mapper-detected"></p>
+          <div class="mapper-grid" id="mapper-fields"></div>
+          <div class="mapper-grid" style="margin-top:4px">
+            <div class="field"><label for="map-datefmt">Date format</label><select id="map-datefmt"><option value="auto">Auto-detect</option><option value="mdy">Month/Day/Year</option><option value="dmy">Day/Month/Year</option><option value="ymd">Year-Month-Day</option></select></div>
+            <div class="field"><label for="map-units">Units in this file</label><select id="map-units"><option value="us">Miles and gallons</option><option value="metric">Kilometres and litres (convert)</option></select></div>
+          </div>
+          <div class="preview-scroll" tabindex="0" role="region" aria-label="Preview of the first rows of the uploaded file">
+            <table class="preview" id="preview-table"></table>
+          </div>
+          <div class="hero-actions" style="margin:14px 0 0">
+            <button type="button" class="btn btn-primary" id="btn-import">Import this file</button>
+            <button type="button" class="btn" id="btn-cancel-import">Skip this file</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="results" aria-labelledby="results-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="step-no">Step 2 · Quarter</p>
+            <h2 id="results-h">Fleet MPG and jurisdiction summary</h2>
+            <p id="results-sub">Load files to see results.</p>
+          </div>
+        </div>
+        <div class="kpis" id="kpis">
+          <div class="kpi"><div class="k">Total miles</div><div class="v" id="k-miles">–</div><div class="s" id="k-miles-s">all jurisdictions</div></div>
+          <div class="kpi"><div class="k">Tax-paid gallons</div><div class="v" id="k-gal">–</div><div class="s" id="k-gal-s">fuel receipts</div></div>
+          <div class="kpi" id="kpi-mpg"><div class="k">Fleet average MPG</div><div class="v" id="k-mpg">–</div><div class="s">miles ÷ gallons, 2 decimals</div></div>
+          <div class="kpi" id="kpi-net"><div class="k" id="k-net-k">Estimated net tax</div><div class="v" id="k-net">–</div><div class="s" id="k-net-s">due minus credits</div></div>
+          <div class="kpi" id="kpi-flags"><div class="k">Audit-risk flags</div><div class="v" id="k-flags">–</div><div class="s" id="k-flags-s">see Step 3</div></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field"><label for="jur-search">Find a jurisdiction</label><input type="search" id="jur-search" placeholder="e.g. Texas or TX"></div>
+          <div class="field"><span class="lbl" id="filter-lbl">Show</span><div class="chips" role="group" aria-labelledby="filter-lbl" id="line-filter">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-filter="due" aria-pressed="false">Tax due</button>
+            <button type="button" class="chip" data-filter="credit" aria-pressed="false">Credit</button>
+            <button type="button" class="chip" data-filter="nofuel" aria-pressed="false">Miles, no fuel</button>
+          </div></div>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="IFTA jurisdiction summary table">
+          <table class="states" id="jur-table">
+            <caption class="visually-hidden">Estimated IFTA fuel tax by jurisdiction</caption>
+            <thead><tr>
+              <th scope="col">Jurisdiction</th><th scope="col" class="n">Taxable miles</th><th scope="col" class="n">Taxable gallons</th><th scope="col" class="n">Tax-paid gallons</th><th scope="col" class="n">Net gallons</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Tax / credit</th><th scope="col" class="n">Surcharge</th><th scope="col" class="n">Line total</th>
+            </tr></thead>
+            <tbody id="jur-body"></tbody>
+            <tfoot id="jur-foot"></tfoot>
+          </table>
+        </div>
+        <p class="hint" id="table-count" role="status" aria-live="polite"></p>
+
+        <h3 style="margin-top:26px">By vehicle</h3>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Miles, gallons, and MPG by vehicle">
+          <table class="states" id="truck-table">
+            <caption class="visually-hidden">Miles, gallons and MPG by vehicle</caption>
+            <thead><tr><th scope="col">Vehicle</th><th scope="col" class="n">Miles</th><th scope="col" class="n">Gallons</th><th scope="col" class="n">MPG</th><th scope="col">Review band</th></tr></thead>
+            <tbody id="truck-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="flags" aria-labelledby="flags-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="step-no">Step 3 · Audit flags</p>
+            <h2 id="flags-h">What an auditor would ask about</h2>
+            <p>Flags are review prompts, not findings. They cover fleet or vehicle MPG below 4.0 or above 9.5, miles in a jurisdiction with zero fuel receipts, fuel bought where no miles were recorded, duplicate receipts (same date, vehicle, jurisdiction, gallons, and amount), and odometer gaps, overlaps, or leg mismatches.</p>
+          </div>
+        </div>
+        <ul class="flag-list" id="flag-list"><li class="flag-empty">Load files to run the audit-risk checks.</li></ul>
+      </div>
+    </section>
+
+    <section class="block" id="rates" aria-labelledby="rates-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="step-no">Step 4 · Rates</p>
+            <h2 id="rates-h">Diesel tax rates used here</h2>
+            <p id="rates-label"></p>
+            <p><strong>Informational and editable.</strong> Rates change every quarter and some jurisdictions change rates mid-quarter. Verify every rate against the official IFTA, Inc. quarterly tax rate matrix and your base jurisdiction's rate sheet before filing. Canadian rates are the matrix's US$/gallon figures.</p>
+          </div>
+          <button type="button" class="btn" id="btn-reset-rates">Reset to preloaded rates</button>
+        </div>
+        <div class="table-scroll rates-scroll" tabindex="0" role="region" aria-label="Editable diesel tax rate table">
+          <table class="states ref-table" id="rate-table">
+            <caption class="visually-hidden">Editable IFTA diesel tax rates by jurisdiction</caption>
+            <thead><tr><th scope="col">Jurisdiction</th><th scope="col">Diesel rate ($/gal)</th><th scope="col">Surcharge ($/gal)</th><th scope="col">Notes</th></tr></thead>
+            <tbody id="rate-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="export" aria-labelledby="export-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <p class="step-no">Step 5 · Export</p>
+            <h2 id="export-h">Save the filing-prep worksheet</h2>
+            <p>Export the jurisdiction summary and audit flags for your records, your filing service, or your accountant. Exports are generated on your device.</p>
+          </div>
+        </div>
+        <div class="export-grid">
+          <div class="card"><div class="card-body">
+            <label class="check"><input type="checkbox" id="review-ack"> <span>I understand this worksheet is informational only, is not tax or legal advice, and that I (or my filing service) will verify miles, gallons, and every rate against the official IFTA, Inc. quarterly matrix and my base jurisdiction before filing.</span></label>
+            <div class="export-actions">
+              <button type="button" class="btn btn-primary" id="btn-csv" disabled>Download worksheet CSV</button>
+              <button type="button" class="btn" id="btn-json" disabled>Download worksheet JSON</button>
+            </div>
+            <p id="export-status" class="hint" role="status" aria-live="polite" style="margin-top:10px">Tick the review box to enable downloads.</p>
+          </div></div>
+          <div class="card"><div class="card-body">
+            <h3>What the export contains</h3>
+            <p>A header with the quarter, base jurisdiction, total miles, tax-paid gallons, and fleet MPG; one line per jurisdiction with taxable miles, taxable gallons, tax-paid gallons, net gallons, rate, tax or credit, surcharge, and line total; the vehicle summary; and every audit-risk flag.</p>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="method" aria-labelledby="method-h">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Method</p><h2 id="method-h">How the quarter is calculated</h2></div></div>
+        <div class="grid-3">
+          <div class="card"><div class="card-body"><h3>1 · Fleet average MPG</h3><p>Total miles in all jurisdictions ÷ total tax-paid gallons, rounded to two decimals. One MPG for the whole fleet, not one per state.</p></div></div>
+          <div class="card"><div class="card-body"><h3>2 · Taxable &amp; net gallons</h3><p>Taxable gallons = taxable miles in the jurisdiction ÷ fleet MPG. Net gallons = taxable gallons − tax-paid gallons bought there. Positive net gallons mean tax due; negative means a credit.</p></div></div>
+          <div class="card"><div class="card-body"><h3>3 · Tax, credit &amp; surcharge</h3><p>Tax or credit = net gallons × the jurisdiction's rate. Kentucky and Virginia add a surcharge on taxable gallons that fuel bought there does not reduce, so it is always an amount due.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block pro" id="pro" aria-labelledby="pro-h">
+      <div class="wrap">
+        <div class="pro-grid">
+          <div>
+            <p class="step-no">Pro Pack · for quarterly filing prep and audit binders</p>
+            <h2 id="pro-h">IFTA Quarterly Audit &amp; Filing Prep Pro Pack</h2>
+            <p>Keep the quarter in a spreadsheet, keep the receipts and odometer gaps logged as you go, and batch-check ELD and fuel-card exports from the command line.</p>
+            <ul class="pack" id="pro-list">
+              <li><span><b>Quarterly IFTA Fleet Mileage &amp; Fuel Tax Reconciliation workbook</b> (.xlsx + .csv): paste mileage and fuel rows and get live fleet MPG, taxable gallons, net gallons, and net tax/credit formulas for every jurisdiction.</span></li>
+              <li><span><b>Quarterly IFTA Audit-Readiness &amp; Recordkeeping Checklist</b> (Markdown + printable HTML, informational).</span></li>
+              <li><span><b>Fuel Receipt Log &amp; Odometer Gap Log templates</b> (.csv + printable HTML).</span></li>
+              <li><span><b>Batch ELD / fuel-CSV reconciler</b>: a Python script that uses only the standard library, plus sample CSVs.</span></li>
+              <li><span><b>Quick-Start Guide</b> (Markdown + HTML).</span></li>
+            </ul>
+          </div>
+          <div class="price-card">
+            <p class="step-no" style="margin-bottom:4px">One-time purchase</p>
+            <div class="price">$29 <small>one-time · instant download</small></div>
+            <a class="btn btn-brass" id="pro-cta" href="https://whop.com/checkout/ch_aIJDE4dJ99FiOmF/" rel="noopener">Get the Pro Pack — $29</a>
+            <p class="hint" style="margin-top:10px">Secure checkout on Whop. Informational templates only; not tax or legal advice.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block faq" id="faq" aria-labelledby="faq-h">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">FAQ</p><h2 id="faq-h">Common questions</h2></div></div>
+        <details><summary>When is the Q4 2026 IFTA return due?</summary><p>Quarterly IFTA returns are normally due on the last day of the month after the quarter. January 31, 2027 falls on a Sunday, so the Q4 2026 return is due Monday, February 1, 2027. Confirm the date with your base jurisdiction.</p></details>
+        <details><summary>Why does Ohio appear on two lines?</summary><p>Ohio's diesel rate changed on October 4, 2026, and Newfoundland &amp; Labrador's changed on December 1, 2026. Rows are split by date into the two rate periods. Rows without a readable date are placed in one period and flagged.</p></details>
+        <details><summary>Is a state with miles but no fuel a problem?</summary><p>Not necessarily. Trucks often drive through a state without buying fuel there. It is flagged because auditors compare fuel purchased with miles driven, so keep trip records that support the miles.</p></details>
+        <details><summary>Are my fleet files uploaded anywhere?</summary><p>No. CSV files are read and analyzed by JavaScript inside your browser. The page loads fonts from Google Fonts, and page views are counted with cookieless Cloudflare Web Analytics, but your files and results are never sent.</p></details>
+        <details><summary>Does this file my IFTA return?</summary><p>No. It is a filing-prep and audit-risk worksheet. You still file with your base jurisdiction, using its forms and the official rates.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><strong>Private by design:</strong> Your mileage files, fuel receipts, and results stay 100% in your browser; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Informational only — not tax or legal advice:</strong> This checker is a filing-prep and audit-risk worksheet. It does not prepare, sign, or file returns or determine what you owe. Rates are preloaded for convenience and can be edited; verify every figure against the official IFTA, Inc. quarterly tax rate matrix and your base jurisdiction before filing.</p>
+      <p><strong>Independent:</strong> Mapline Ops is not affiliated with, endorsed by, or sponsored by IFTA, Inc., any state, provincial, or federal agency, Motive, Samsara, WEX, Comdata, EFS, or any ELD or fuel-card provider. IFTA is a trademark of its owner; all product names are trademarks of their respective owners.</p>
+      <p>© 2026 Mapline Ops · IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker · Rate table reviewed December 24, 2026</p>
+    </div>
+  </footer>
+  <script>
+(function () {
+  "use strict";
+  /* =====================================================================
+     IFTA Quarterly Fuel Tax & Mileage Audit Checker — calculation engine
+     Informational filing-prep worksheet only; not tax or legal advice.
+     ===================================================================== */
+
+  /* Q4 2026 diesel rates (US$ per gallon) compiled from public copies of the
+     IFTA, Inc. tax rate matrix marked final on December 4, 2026 (reviewed Dec 24, 2026).
+     Surcharges are kept in their own column (KY, VA). Informational and editable. */
+  var RATES_LABEL = "Q4 2026 diesel rates (IFTA, Inc. matrix marked final Dec 4, 2026; reviewed Dec 24, 2026)";
+  var RATES = [
+    ["AL","Alabama",0.3100,0,""],["AZ","Arizona",0.2600,0,""],["AR","Arkansas",0.2850,0,""],
+    ["CA","California",0.9790,0,""],["CO","Colorado",0.3350,0,""],["CT","Connecticut",0.4990,0,""],
+    ["DE","Delaware",0.2200,0,""],["FL","Florida",0.4097,0,""],["GA","Georgia",0.3730,0,""],
+    ["ID","Idaho",0.3200,0,""],["IL","Illinois",0.7380,0,""],["IN","Indiana",0.6300,0,""],
+    ["IA","Iowa",0.3250,0,""],["KS","Kansas",0.2600,0,""],["KY","Kentucky",0.2200,0.1050,"Surcharge on taxable gallons; fuel bought here does not reduce it."],
+    ["LA","Louisiana",0.2000,0,""],["ME","Maine",0.3120,0,""],["MD","Maryland",0.4745,0,""],
+    ["MA","Massachusetts",0.2400,0,""],["MI","Michigan",0.5240,0,""],["MN","Minnesota",0.3260,0,""],
+    ["MS","Mississippi",0.2400,0,""],["MO","Missouri",0.2950,0,""],["MT","Montana",0.2975,0,""],
+    ["NE","Nebraska",0.3180,0,""],["NV","Nevada",0.2700,0,""],["NH","New Hampshire",0.2220,0,""],
+    ["NJ","New Jersey",0.5510,0,""],["NM","New Mexico",0.2100,0,""],["NY","New York",0.3805,0,""],
+    ["NC","North Carolina",0.4100,0,""],["ND","North Dakota",0.2300,0,""],
+    ["OH-A","Ohio (Oct 1–3)",0.4700,0,"Rate changed during the quarter."],
+    ["OH-B","Ohio (Oct 4 on)",0.0001,0,"Fuel tax holiday rate from Oct 4, 2026."],
+    ["OK","Oklahoma",0.1900,0,""],["OR","Oregon",0.0000,0,"No diesel rate listed (Oregon uses a weight-mile tax)."],
+    ["PA","Pennsylvania",0.7410,0,""],["RI","Rhode Island",0.4000,0,""],["SC","South Carolina",0.2800,0,""],
+    ["SD","South Dakota",0.2800,0,""],["TN","Tennessee",0.2700,0,""],["TX","Texas",0.2000,0,""],
+    ["UT","Utah",0.3790,0,""],["VT","Vermont",0.3100,0,""],["VA","Virginia",0.3360,0.1430,"Surcharge on taxable gallons; fuel bought here does not reduce it."],
+    ["WA","Washington",0.5950,0,""],["WV","West Virginia",0.3570,0,""],["WI","Wisconsin",0.3290,0,""],
+    ["WY","Wyoming",0.2400,0,""],
+    ["AB","Alberta",0.0000,0,"Matrix lists $0.0000 for this quarter."],["BC","British Columbia",0.4049,0,""],
+    ["MB","Manitoba",0.3374,0,""],["NB","New Brunswick",0.4170,0,""],
+    ["NL-A","Newfoundland & Labrador (Oct 1–Nov 30)",0.2564,0,"Rate changed during the quarter."],
+    ["NL-B","Newfoundland & Labrador (Dec 1 on)",0.0000,0,"Matrix lists $0.0000 from Dec 1, 2026."],
+    ["NS","Nova Scotia",0.4157,0,""],["ON","Ontario",0.2430,0,""],
+    ["PE","Prince Edward Island",0.0000,0,"Matrix lists $0.0000 for this quarter."],
+    ["QC","Quebec",0.5452,0,""],["SK","Saskatchewan",0.4049,0,""]
+  ].map(function (r) { return { code: r[0], name: r[1], rate: r[2], surcharge: r[3], note: r[4] }; });
+
+  var NAME_TO_CODE = {};
+  RATES.forEach(function (r) { if (r.code.indexOf("-") < 0) NAME_TO_CODE[r.name.toLowerCase()] = r.code; });
+  NAME_TO_CODE["newfoundland"] = "NL"; NAME_TO_CODE["newfoundland and labrador"] = "NL"; NAME_TO_CODE["labrador"] = "NL";
+  NAME_TO_CODE["québec"] = "QC"; NAME_TO_CODE["pei"] = "PE";
+
+  var MPG_LOW = 4.0, MPG_HIGH = 9.5;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function iso(y, m, d) { return y + "-" + pad(m) + "-" + pad(d); }
+  function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function validYMD(y, m, d) { return y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m); }
+  var MONTHS = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+  function parseDate(v, fmt) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (!s) return null;
+    var m;
+    if ((m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T ].*)?$/.exec(s))) {
+      return validYMD(+m[1], +m[2], +m[3]) ? iso(+m[1], +m[2], +m[3]) : null;
+    }
+    if ((m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})(?:[T ,].*)?$/.exec(s))) {
+      var a = +m[1], b = +m[2], yy = +m[3];
+      if (m[3].length === 2) yy += 2000;
+      var order = fmt === "dmy" ? "dmy" : "mdy";
+      if (fmt === "auto" || !fmt) { if (a > 12 && b <= 12) order = "dmy"; }
+      var mm = order === "dmy" ? b : a, dd = order === "dmy" ? a : b;
+      return validYMD(yy, mm, dd) ? iso(yy, mm, dd) : null;
+    }
+    if ((m = /^(\d{1,2})[ -]([A-Za-z]{3,9})\.?,?[ -](\d{4})$/.exec(s))) {
+      var mo2 = MONTHS[m[2].slice(0, 3).toLowerCase()];
+      return mo2 && validYMD(+m[3], mo2, +m[1]) ? iso(+m[3], mo2, +m[1]) : null;
+    }
+    if ((m = /^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})(?:[ ,].*)?$/.exec(s))) {
+      var mo3 = MONTHS[m[1].slice(0, 3).toLowerCase()];
+      return mo3 && validYMD(+m[3], mo3, +m[2]) ? iso(+m[3], mo3, +m[2]) : null;
+    }
+    if (/^\d{5}(\.\d+)?$/.test(s)) { /* Excel serial date */
+      var n = Math.floor(parseFloat(s));
+      if (n > 30000 && n < 80000) { var t = new Date(Date.UTC(1899, 11, 30) + n * 86400000); return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); }
+    }
+    return null;
+  }
+  function parseNum(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (s === "") return null;
+    var neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+    if (/-\s*$/.test(s)) { neg = true; s = s.replace(/-\s*$/, ""); }
+    s = s.replace(/(USD|CAD|US\$|C\$|\$|,|\s|mi\b|miles\b|gal\b|gallons\b|l\b|litres\b|liters\b)/gi, "");
+    if (/^-/.test(s)) { neg = !neg; s = s.slice(1); }
+    if (/^\+/.test(s)) s = s.slice(1);
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    var x = parseFloat(s);
+    return neg ? -x : x;
+  }
+  function normJur(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (!s) return null;
+    var up = s.toUpperCase().replace(/\./g, "");
+    if (/^(US|USA|CA|CAN)[-_ ]/.test(up) && up.length > 3) up = up.replace(/^(US|USA|CA|CAN)[-_ ]+/, "");
+    if (/^[A-Z]{2}([-_][AB])?$/.test(up)) {
+      var base = up.slice(0, 2);
+      if (RATES.some(function (r) { return r.code === base || r.code === base + "-A"; })) return up.length > 2 ? up.replace("_", "-") : base;
+      return null;
+    }
+    var low = s.toLowerCase().replace(/\s+/g, " ").replace(/,.*$/, "").trim();
+    return NAME_TO_CODE[low] || null;
+  }
+  /* Split-rate jurisdictions: OH changes Oct 4, NL changes Dec 1 (Q4 2026). */
+  function splitKey(code, date) {
+    if (code === "OH-A" || code === "OH-B" || code === "NL-A" || code === "NL-B") return { key: code, undated: false };
+    if (code === "OH") { if (!date) return { key: "OH-B", undated: true }; return { key: date <= "2026-10-03" ? "OH-A" : "OH-B", undated: false }; }
+    if (code === "NL") { if (!date) return { key: "NL-A", undated: true }; return { key: date <= "2026-11-30" ? "NL-A" : "NL-B", undated: false }; }
+    return { key: code, undated: false };
+  }
+  function roundHalf(x, dp) {
+    if (!isFinite(x)) return x;
+    var f = Math.pow(10, dp);
+    var y = Math.abs(x) * f;
+    var r = Math.floor(y + 0.5 + 1e-9);
+    return (x < 0 ? -r : r) / f;
+  }
+  var usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var intf = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+  function fmtMoney(x) { if (x === null || x === undefined || !isFinite(x)) return "—"; return (x < 0 ? "−" : "") + usd2.format(Math.abs(x)); }
+  function fmtNum(x, dp) { if (x === null || x === undefined || !isFinite(x)) return "—"; return x.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
+
+  /* ---------- CSV ---------- */
+  function detectDelim(text) {
+    var line = text.split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || "";
+    var counts = { ",": 0, "\t": 0, ";": 0, "|": 0 }, q = false;
+    for (var i = 0; i < line.length; i++) { var ch = line[i]; if (ch === '"') q = !q; else if (!q && counts[ch] !== undefined) counts[ch]++; }
+    var best = ",", bc = -1;
+    Object.keys(counts).forEach(function (k) { if (counts[k] > bc) { bc = counts[k]; best = k; } });
+    return best;
+  }
+  function parseCSV(text, delim) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    delim = delim || detectDelim(text);
+    var rows = [], row = [], f = "", q = false, i = 0;
+    while (i < text.length) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+        f += ch; i++; continue;
+      }
+      if (ch === '"' && f === "") { q = true; i++; continue; }
+      if (ch === delim) { row.push(f); f = ""; i++; continue; }
+      if (ch === "\r") { if (text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; i++; continue; }
+      if (ch === "\n") { row.push(f); rows.push(row); row = []; f = ""; i++; continue; }
+      f += ch; i++;
+    }
+    if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ""; }); });
+  }
+
+  /* Some exports carry a title/preamble line before the header. Pick the first row that looks like a header. */
+  function findHeaderRow(rows) {
+    for (var i = 0; i < Math.min(rows.length, 10); i++) {
+      var cells = rows[i].map(function (c) { return String(c).trim().toLowerCase(); });
+      var hits = cells.filter(function (c) { return /date|state|juris|prov|mile|distance|km|gallon|litre|liter|fuel|qty|quantity|vehicle|unit|truck|tractor|odometer|amount|total|cost/.test(c); }).length;
+      if (hits >= 2) return i;
+    }
+    return 0;
+  }
+
+  var MILES_FIELDS = {
+    date: [/^date$/, /trip date/, /start date/, /^day$/, /date/],
+    truck: [/^(vehicle|unit|truck|tractor|truck id|vehicle id|unit number|unit #|vehicle name|truck number|asset|equipment)( id| number| no\.?| #)?$/, /vehicle|unit|truck|tractor/],
+    jur: [/juris/, /^(state|province|state\/province|prov|st)$/, /state|province/],
+    miles: [/^(total )?miles$/, /distance.*mi/, /^mi$/, /miles/, /distance/, /^km$|kilomet|distance.*km/],
+    odoStart: [/odom.*(start|begin|in|open)/, /(start|begin|opening).*odom/, /^start odo/],
+    odoEnd: [/odom.*(end|stop|out|clos)/, /(end|ending|closing).*odom/, /^end odo/]
+  };
+  var FUEL_FIELDS = {
+    date: [/transaction date/, /purchase date/, /fuel date/, /^date$/, /date/],
+    truck: [/^(vehicle|unit|truck|tractor|truck id|vehicle id|unit number|unit #|vehicle name|truck number|card vehicle|asset)( id| number| no\.?| #)?$/, /vehicle|unit|truck|tractor/],
+    jur: [/^(state|province|merchant state|site state|location state|state\/province|juris.*|prov)$/, /state|province|juris/],
+    gallons: [/gallon/, /^qty$|quantity/, /^volume$/, /litre|liter/],
+    amount: [/total amount/, /^amount$/, /^total$/, /net amount|gross amount/, /amount|cost|total|spend/],
+    fuelType: [/fuel type|product( description| code)?|^item$|product/],
+    receipt: [/receipt|invoice|transaction (id|number|no)|trans(action)? ?#/]
+  };
+  function guessMapping(headers, kind) {
+    var fields = kind === "miles" ? MILES_FIELDS : FUEL_FIELDS;
+    var h = headers.map(function (x) { return String(x).trim().toLowerCase().replace(/[_]+/g, " ").replace(/\s+/g, " "); });
+    var used = {}, map = {};
+    Object.keys(fields).forEach(function (k) {
+      map[k] = -1;
+      for (var p = 0; p < fields[k].length && map[k] < 0; p++) {
+        for (var i = 0; i < h.length; i++) {
+          if (used[i]) continue;
+          if (fields[k][p].test(h[i])) {
+            if (k === "jur" && /country/.test(h[i])) continue;
+            if (k === "amount" && /gallon|quantity|qty/.test(h[i])) continue;
+            if (k === "truck" && /state|juris/.test(h[i])) continue;
+            map[k] = i; used[i] = true; break;
+          }
+        }
+      }
+    });
+    return map;
+  }
+
+  /* ---------- row builders ---------- */
+  function buildMiles(rows, headerIdx, map, opts, sourceName) {
+    var out = [], issues = [], skipped = {};
+    function skip(reason, line) { skipped[reason] = (skipped[reason] || 0) + 1; if (issues.length < 200) issues.push(sourceName + " line " + line + ": " + reason); }
+    for (var i = headerIdx + 1; i < rows.length; i++) {
+      var row = rows[i], line = i + 1;
+      var get = function (k) { var ix = map[k]; return ix >= 0 && ix < row.length ? String(row[ix]).trim() : ""; };
+      var jurRaw = get("jur");
+      var code = normJur(jurRaw);
+      if (!code) { skip(jurRaw ? "unrecognized jurisdiction \"" + jurRaw.slice(0, 30) + "\"" : "missing jurisdiction", line); continue; }
+      var miles;
+      if (map.miles >= 0) miles = parseNum(get("miles"));
+      var os = map.odoStart >= 0 ? parseNum(get("odoStart")) : null;
+      var oe = map.odoEnd >= 0 ? parseNum(get("odoEnd")) : null;
+      if ((miles === null || miles === undefined) && os !== null && oe !== null && isFinite(os) && isFinite(oe)) miles = oe - os;
+      if (miles === null || miles === undefined) { skip("missing miles", line); continue; }
+      if (!isFinite(miles)) { skip("unreadable miles \"" + get("miles").slice(0, 20) + "\"", line); continue; }
+      if (opts.km) miles = miles * 0.621371;
+      if (miles < 0) { skip("negative miles", line); continue; }
+      var dateRaw = get("date");
+      var date = dateRaw ? parseDate(dateRaw, opts.datefmt) : null;
+      if (dateRaw && !date && issues.length < 200) issues.push(sourceName + " line " + line + ": unreadable date \"" + dateRaw.slice(0, 20) + "\" (row kept, treated as undated)");
+      var truck = get("truck") || "(no vehicle)";
+      out.push({ date: date, truck: truck, jur: code, miles: miles, odoStart: (os !== null && isFinite(os)) ? os : null, odoEnd: (oe !== null && isFinite(oe)) ? oe : null, src: sourceName, line: line, seq: out.length });
+    }
+    return { rows: out, issues: issues, skipped: skipped };
+  }
+  var NON_DIESEL = /def\b|diesel exhaust|reefer|gas(oline)?\b|unleaded|propane|cng|lng|washer|oil|merch|scale|shower|additive/i;
+  function buildFuel(rows, headerIdx, map, opts, sourceName) {
+    var out = [], issues = [], skipped = {};
+    function skip(reason, line) { skipped[reason] = (skipped[reason] || 0) + 1; if (issues.length < 200) issues.push(sourceName + " line " + line + ": " + reason); }
+    for (var i = headerIdx + 1; i < rows.length; i++) {
+      var row = rows[i], line = i + 1;
+      var get = function (k) { var ix = map[k]; return ix >= 0 && ix < row.length ? String(row[ix]).trim() : ""; };
+      var ft = get("fuelType");
+      if (ft && NON_DIESEL.test(ft) && !/diesel/i.test(ft.replace(/diesel exhaust/i, ""))) { skip("non-diesel product \"" + ft.slice(0, 30) + "\"", line); continue; }
+      var jurRaw = get("jur");
+      var code = normJur(jurRaw);
+      if (!code) { skip(jurRaw ? "unrecognized jurisdiction \"" + jurRaw.slice(0, 30) + "\"" : "missing jurisdiction", line); continue; }
+      var gal = parseNum(get("gallons"));
+      if (gal === null) { skip("missing gallons", line); continue; }
+      if (!isFinite(gal)) { skip("unreadable gallons \"" + get("gallons").slice(0, 20) + "\"", line); continue; }
+      if (opts.liters) gal = gal * 0.264172;
+      if (gal < 0) { skip("negative gallons (refund/void)", line); continue; }
+      var amt = map.amount >= 0 ? parseNum(get("amount")) : null;
+      if (amt !== null && !isFinite(amt)) amt = null;
+      var dateRaw = get("date");
+      var date = dateRaw ? parseDate(dateRaw, opts.datefmt) : null;
+      if (dateRaw && !date && issues.length < 200) issues.push(sourceName + " line " + line + ": unreadable date \"" + dateRaw.slice(0, 20) + "\" (row kept, treated as undated)");
+      out.push({ date: date, truck: get("truck") || "(no vehicle)", jur: code, gallons: gal, amount: amt, receipt: get("receipt"), fuelType: ft, src: sourceName, line: line, seq: out.length });
+    }
+    return { rows: out, issues: issues, skipped: skipped };
+  }
+
+  /* ---------- analysis ---------- */
+  function quarterRange(q) {
+    var m = /^(\d{4})Q([1-4])$/.exec(q || "");
+    if (!m) return null;
+    var y = +m[1], k = +m[2];
+    var sm = (k - 1) * 3 + 1, em = sm + 2;
+    return { start: iso(y, sm, 1), end: iso(y, em, daysInMonth(y, em)) };
+  }
+  function inQuarter(date, q) {
+    var r = quarterRange(q);
+    if (!r || !date) return true;
+    return date >= r.start && date <= r.end;
+  }
+
+  function analyze(milesRows, fuelRows, rates, opts) {
+    opts = opts || {};
+    var q = opts.quarter || "";
+    var rateMap = {};
+    rates.forEach(function (r) { rateMap[r.code] = r; });
+    var flags = [];
+    function flag(sev, type, truck, jur, detail) { flags.push({ severity: sev, type: type, truck: truck || "", jurisdiction: jur || "", detail: detail }); }
+
+    var miles = [], fuel = [], outside = 0, undatedSplit = 0;
+    milesRows.forEach(function (r) {
+      if (!inQuarter(r.date, q)) { outside++; return; }
+      var s = splitKey(r.jur, r.date);
+      if (s.undated) undatedSplit++;
+      miles.push(Object.assign({}, r, { key: s.key }));
+    });
+    fuelRows.forEach(function (r) {
+      if (!inQuarter(r.date, q)) { outside++; return; }
+      var s = splitKey(r.jur, r.date);
+      if (s.undated) undatedSplit++;
+      fuel.push(Object.assign({}, r, { key: s.key }));
+    });
+
+    var totalMiles = 0, totalGallons = 0;
+    var byJ = {}, trucks = {};
+    function J(k) { if (!byJ[k]) byJ[k] = { key: k, miles: 0, gallons: 0, receipts: 0, mileRows: 0 }; return byJ[k]; }
+    function T(t) { if (!trucks[t]) trucks[t] = { truck: t, miles: 0, gallons: 0 }; return trucks[t]; }
+    miles.forEach(function (r) { totalMiles += r.miles; J(r.key).miles += r.miles; J(r.key).mileRows++; T(r.truck).miles += r.miles; });
+    fuel.forEach(function (r) { totalGallons += r.gallons; J(r.key).gallons += r.gallons; J(r.key).receipts++; T(r.truck).gallons += r.gallons; });
+
+    var mpgRaw = totalGallons > 0 ? totalMiles / totalGallons : null;
+    var mpg = mpgRaw === null ? null : roundHalf(mpgRaw, 2);
+
+    var lines = Object.keys(byJ).map(function (k) {
+      var j = byJ[k];
+      var rt = rateMap[k] || { code: k, name: k, rate: 0, surcharge: 0, note: "" };
+      var taxableGal = mpg ? roundHalf(j.miles / mpg, 2) : null;
+      var paid = roundHalf(j.gallons, 3);
+      var net = taxableGal === null ? null : roundHalf(taxableGal - paid, 2);
+      var tax = net === null ? null : roundHalf(net * rt.rate, 2);
+      var sur = (taxableGal !== null && rt.surcharge) ? roundHalf(taxableGal * rt.surcharge, 2) : 0;
+      var total = tax === null ? null : roundHalf(tax + sur, 2);
+      return { key: k, name: rt.name, miles: roundHalf(j.miles, 1), taxPaidGallons: paid, receipts: j.receipts, taxableGallons: taxableGal, netGallons: net, rate: rt.rate, surchargeRate: rt.surcharge || 0, tax: tax, surcharge: sur, total: total, note: rt.note || "" };
+    });
+    var order = rates.map(function (r) { return r.code; });
+    lines.sort(function (a, b) { var ia = order.indexOf(a.key), ib = order.indexOf(b.key); if (ia < 0) ia = 999; if (ib < 0) ib = 999; return ia - ib || a.key.localeCompare(b.key); });
+
+    var netTotal = 0, due = 0, credit = 0, surTotal = 0;
+    lines.forEach(function (l) { if (l.total !== null) { netTotal += l.total; surTotal += l.surcharge; if (l.total > 0) due += l.total; else credit += l.total; } });
+    netTotal = roundHalf(netTotal, 2);
+
+    /* ---- audit-risk flags ---- */
+    if (mpg !== null && (mpg < MPG_LOW || mpg > MPG_HIGH)) flag("high", "Fleet MPG outlier", "", "", "Fleet average " + fmtNum(mpg, 2) + " MPG is outside the " + MPG_LOW.toFixed(1) + "–" + MPG_HIGH.toFixed(1) + " MPG review band. Check for missing miles or missing fuel receipts.");
+    if (mpg === null && totalMiles > 0) flag("high", "No fuel gallons", "", "", "Miles are loaded but no fuel gallons were found, so fleet MPG cannot be calculated.");
+    var truckList = Object.keys(trucks).sort().map(function (t) {
+      var x = trucks[t];
+      x.mpg = x.gallons > 0 ? roundHalf(x.miles / x.gallons, 2) : null;
+      if (x.mpg !== null && (x.mpg < MPG_LOW || x.mpg > MPG_HIGH)) flag("medium", "Vehicle MPG outlier", t, "", "Vehicle " + t + " averages " + fmtNum(x.mpg, 2) + " MPG (" + fmtNum(x.miles, 0) + " mi ÷ " + fmtNum(x.gallons, 1) + " gal), outside the " + MPG_LOW.toFixed(1) + "–" + MPG_HIGH.toFixed(1) + " band.");
+      if (x.miles > 0 && x.gallons === 0) flag("medium", "Vehicle with no fuel", t, "", "Vehicle " + t + " has " + fmtNum(x.miles, 0) + " miles but no fuel receipts.");
+      if (x.gallons > 0 && x.miles === 0) flag("medium", "Vehicle with no miles", t, "", "Vehicle " + t + " has " + fmtNum(x.gallons, 1) + " gallons of fuel but no mileage rows.");
+      return x;
+    });
+
+    /* jurisdiction-level: combine split keys back to base for fuel-vs-miles checks */
+    function baseOf(k) { return k.replace(/-[AB]$/, ""); }
+    var byBase = {};
+    Object.keys(byJ).forEach(function (k) { var b = baseOf(k); if (!byBase[b]) byBase[b] = { miles: 0, gallons: 0, receipts: 0 }; byBase[b].miles += byJ[k].miles; byBase[b].gallons += byJ[k].gallons; byBase[b].receipts += byJ[k].receipts; });
+    Object.keys(byBase).sort().forEach(function (b) {
+      var x = byBase[b];
+      if (x.miles > 0 && x.receipts === 0) flag("medium", "Miles with zero fuel receipts", "", b, fmtNum(x.miles, 0) + " miles recorded in " + b + " but no fuel receipts there. Not an error by itself (fuel can be bought next door), but auditors compare fuel bought with miles driven.");
+      if (x.gallons > 0 && x.miles === 0) flag("high", "Fuel bought with zero miles", "", b, fmtNum(x.gallons, 1) + " gallons purchased in " + b + " but no miles recorded there. Check for a missing jurisdiction in the mileage export, a mis-keyed state, or a skimmed/misused card.");
+    });
+
+    /* duplicates: same date, vehicle, jurisdiction, gallons, amount */
+    var seen = {};
+    fuel.forEach(function (r) {
+      var k = [r.date || "", r.truck, baseOf(r.key), roundHalf(r.gallons, 3), r.amount === null ? "" : roundHalf(r.amount, 2)].join("|");
+      if (!seen[k]) seen[k] = [];
+      seen[k].push(r);
+    });
+    var dupCount = 0;
+    Object.keys(seen).sort().forEach(function (k) {
+      var g = seen[k];
+      if (g.length > 1) {
+        dupCount += g.length - 1;
+        var r = g[0];
+        flag("high", "Duplicate receipt", r.truck, baseOf(r.key), g.length + " receipts match on date " + (r.date || "(undated)") + ", vehicle " + r.truck + ", " + fmtNum(r.gallons, 3) + " gal" + (r.amount === null ? "" : ", " + fmtMoney(r.amount)) + " (" + g.map(function (x) { return x.src + " line " + x.line; }).join("; ") + "). Remove duplicates before filing or your tax-paid gallons will be overstated.");
+      }
+    });
+
+    /* odometer continuity per vehicle, in file order within each source */
+    var odo = { checked: 0, gaps: 0, overlaps: 0, legMismatch: 0, rowsWithOdo: 0 };
+    var byTruck = {};
+    miles.forEach(function (r) { if (r.odoStart !== null && r.odoEnd !== null) { odo.rowsWithOdo++; (byTruck[r.truck] = byTruck[r.truck] || []).push(r); } });
+    Object.keys(byTruck).sort().forEach(function (t) {
+      var rows = byTruck[t].slice().sort(function (a, b) { return (a.src < b.src ? -1 : a.src > b.src ? 1 : a.seq - b.seq); });
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var leg = r.odoEnd - r.odoStart;
+        if (Math.abs(leg - r.miles) > 1.5 && Math.abs(leg * 0.621371 - r.miles) > 1.5) { odo.legMismatch++; flag("low", "Odometer vs miles mismatch", t, baseOf(r.key), "Line " + r.line + " (" + (r.date || "undated") + "): odometer " + fmtNum(r.odoStart, 0) + " → " + fmtNum(r.odoEnd, 0) + " is " + fmtNum(leg, 0) + " but the row reports " + fmtNum(r.miles, 0) + " miles."); }
+        if (i > 0) {
+          var p = rows[i - 1];
+          odo.checked++;
+          var diff = r.odoStart - p.odoEnd;
+          if (diff > 1.5) { odo.gaps++; flag("medium", "Odometer gap", t, baseOf(r.key), "Vehicle " + t + ": previous leg ended at " + fmtNum(p.odoEnd, 0) + " but the next leg (" + (r.date || "undated") + ", line " + r.line + ") starts at " + fmtNum(r.odoStart, 0) + " — " + fmtNum(diff, 0) + " miles unaccounted for."); }
+          else if (diff < -1.5) { odo.overlaps++; flag("medium", "Odometer overlap", t, baseOf(r.key), "Vehicle " + t + ": leg on line " + r.line + " (" + (r.date || "undated") + ") starts at " + fmtNum(r.odoStart, 0) + ", before the previous leg ended at " + fmtNum(p.odoEnd, 0) + " (" + fmtNum(-diff, 0) + " miles overlap)."); }
+        }
+      }
+    });
+    if (miles.length && odo.rowsWithOdo === 0) flag("low", "No odometer data", "", "", "No odometer start/end columns were mapped, so odometer continuity could not be checked.");
+    if (outside) flag("low", "Rows outside quarter", "", "", outside + " row" + (outside === 1 ? "" : "s") + " dated outside the selected quarter " + q + " were left out.");
+    if (undatedSplit) flag("medium", "Undated split-rate rows", "", "", undatedSplit + " Ohio / Newfoundland row" + (undatedSplit === 1 ? "" : "s") + " had no readable date. Ohio rows were placed in the Oct 4-on period and Newfoundland rows in the Oct 1–Nov 30 period; add dates to split them correctly.");
+
+    var sevRank = { high: 0, medium: 1, low: 2 };
+    flags.sort(function (a, b) { return sevRank[a.severity] - sevRank[b.severity]; });
+
+    return {
+      quarter: q, totalMiles: roundHalf(totalMiles, 1), totalGallons: roundHalf(totalGallons, 3), mpgRaw: mpgRaw, mpg: mpg,
+      lines: lines, netTotal: netTotal, due: roundHalf(due, 2), credit: roundHalf(credit, 2), surchargeTotal: roundHalf(surTotal, 2),
+      trucks: truckList, flags: flags, duplicates: dupCount, odometer: odo, outsideQuarter: outside,
+      mileageRows: miles.length, fuelRows: fuel.length,
+      jurisdictions: Object.keys(byBase).length
+    };
+  }
+
+  /* ---------- export safety ---------- */
+  function csvCell(v) {
+    var s = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = el("a", { href: url, download: name });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+
+  window.IFTA = {
+    RATES: RATES, RATES_LABEL: RATES_LABEL, MPG_LOW: MPG_LOW, MPG_HIGH: MPG_HIGH,
+    parseCSV: parseCSV, detectDelim: detectDelim, findHeaderRow: findHeaderRow, guessMapping: guessMapping,
+    buildMiles: buildMiles, buildFuel: buildFuel, analyze: analyze, parseDate: parseDate, parseNum: parseNum, normJur: normJur,
+    roundHalf: roundHalf, csvCell: csvCell, download: download, quarterRange: quarterRange, splitKey: splitKey,
+    fmtMoney: fmtMoney, fmtNum: fmtNum, $: $, el: el, clear: clear
+  };
+})();
+
+(function () {
+  "use strict";
+  var E = window.IFTA, $ = E.$, el = E.el, clear = E.clear;
+  var DISCLAIMER = "Informational filing-prep worksheet only; not tax or legal advice. Verify miles, gallons, and rates against the official IFTA, Inc. quarterly tax rate matrix and your base jurisdiction before filing.";
+
+  var rates = E.RATES.map(function (r) { return Object.assign({}, r); });
+  var milesSources = [], fuelSources = [], queue = [], pending = null;
+  var filter = "all", search = "";
+
+  function allMiles() { var o = []; milesSources.forEach(function (s) { o = o.concat(s.rows); }); return o; }
+  function allFuel() { var o = []; fuelSources.forEach(function (s) { o = o.concat(s.rows); }); return o; }
+  function quarter() { return $("quarter").value; }
+  function qLabel(q) { return q ? q.slice(4) + " " + q.slice(0, 4) : "All dates"; }
+  function currentResult() { return E.analyze(allMiles(), allFuel(), rates, { quarter: quarter() }); }
+  function hasData() { return milesSources.length + fuelSources.length > 0; }
+
+  /* ---------- sample ---------- */
+  function sampleText(id) { var n = $(id); return n ? n.textContent : ""; }
+  function importText(kind, name, text, sample) {
+    var rows = E.parseCSV(text);
+    if (rows.length < 2) return null;
+    var hi = E.findHeaderRow(rows);
+    var map = E.guessMapping(rows[hi], kind);
+    var built = kind === "miles" ? E.buildMiles(rows, hi, map, { datefmt: "auto", km: false }, name) : E.buildFuel(rows, hi, map, { datefmt: "auto", liters: false }, name);
+    return { kind: kind, name: name, sample: !!sample, rows: built.rows, issues: built.issues, skipped: built.skipped, format: "auto-mapped" };
+  }
+  function loadSample() {
+    milesSources = []; fuelSources = [];
+    var m = importText("miles", "sample-eld-mileage-by-jurisdiction-q4-2026.csv", sampleText("sample-miles"), true);
+    var f = importText("fuel", "sample-fuel-card-receipts-q4-2026.csv", sampleText("sample-fuel"), true);
+    if (m) milesSources.push(m);
+    if (f) fuelSources.push(f);
+    $("quarter").value = "2026Q4";
+    if (!$("base-jur").value) $("base-jur").value = "AZ";
+    renderAll();
+    setStatus("Sample fleet loaded: Red Mesa Freight LLC, 3 trucks, Q4 2026. Replace it with your own CSVs whenever you're ready.");
+  }
+
+  /* ---------- sources & issues ---------- */
+  function renderSources() {
+    [["miles", milesSources, "src-miles", "No mileage file loaded."], ["fuel", fuelSources, "src-fuel", "No fuel file loaded."]].forEach(function (cfg) {
+      var ul = $(cfg[2]); clear(ul);
+      if (!cfg[1].length) { var li0 = el("li"); li0.appendChild(el("span", { "class": "meta" }, cfg[3])); ul.appendChild(li0); return; }
+      cfg[1].forEach(function (s, i) {
+        var li = el("li");
+        var left = el("div");
+        left.appendChild(el("div", { "class": "nm" }, s.name));
+        var skipped = Object.keys(s.skipped).reduce(function (a, k) { return a + s.skipped[k]; }, 0);
+        left.appendChild(el("div", { "class": "meta" }, s.rows.length + (cfg[0] === "miles" ? " mileage rows" : " fuel receipts") + (skipped ? " · " + skipped + " skipped" : "") + (s.sample ? " · sample" : "")));
+        li.appendChild(left);
+        var b = el("button", { type: "button", "class": "btn btn-small", "aria-label": "Remove " + s.name }, "Remove");
+        b.addEventListener("click", function () { cfg[1].splice(i, 1); renderAll(); });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+    });
+    var box = $("issues"); clear(box);
+    var all = [], skippedTotal = 0;
+    milesSources.concat(fuelSources).forEach(function (s) { all = all.concat(s.issues); Object.keys(s.skipped).forEach(function (k) { skippedTotal += s.skipped[k]; }); });
+    if (all.length) {
+      var d = el("details");
+      d.appendChild(el("summary", null, all.length + " row note" + (all.length === 1 ? "" : "s") + (skippedTotal ? " (" + skippedTotal + " skipped)" : "")));
+      var ul2 = el("ul");
+      all.slice(0, 60).forEach(function (t) { ul2.appendChild(el("li", null, t)); });
+      if (all.length > 60) ul2.appendChild(el("li", null, "… and " + (all.length - 60) + " more"));
+      d.appendChild(ul2); box.appendChild(d);
+    }
+  }
+
+  /* ---------- results ---------- */
+  function renderKpis(res) {
+    var on = hasData();
+    $("k-miles").textContent = on ? E.fmtNum(res.totalMiles, 0) : "–";
+    $("k-miles-s").textContent = on ? res.mileageRows + " mileage rows · " + res.jurisdictions + " jurisdictions" : "all jurisdictions";
+    $("k-gal").textContent = on ? E.fmtNum(res.totalGallons, 1) : "–";
+    $("k-gal-s").textContent = on ? res.fuelRows + " fuel receipts" : "fuel receipts";
+    $("k-mpg").textContent = on && res.mpg !== null ? E.fmtNum(res.mpg, 2) : "–";
+    var mpgOut = on && res.mpg !== null && (res.mpg < E.MPG_LOW || res.mpg > E.MPG_HIGH);
+    $("kpi-mpg").className = "kpi" + (mpgOut ? " k-bad" : on && res.mpg !== null ? " k-ok" : "");
+    $("k-net").textContent = on && res.mpg !== null ? E.fmtMoney(res.netTotal) : "–";
+    $("k-net-k").textContent = on && res.netTotal < 0 ? "Estimated net credit" : "Estimated net tax";
+    $("k-net-s").textContent = on && res.mpg !== null ? "due " + E.fmtMoney(res.due) + " · credits " + E.fmtMoney(res.credit) : "due minus credits";
+    $("kpi-net").className = "kpi" + (on && res.netTotal < 0 ? " k-ok" : "");
+    var hi = res.flags.filter(function (f) { return f.severity === "high"; }).length;
+    $("k-flags").textContent = on ? String(res.flags.length) : "–";
+    $("k-flags-s").textContent = on ? hi + " high priority" : "see Step 3";
+    $("kpi-flags").className = "kpi" + (hi ? " k-bad" : on && res.flags.length ? " k-warn" : on ? " k-ok" : "");
+  }
+
+  function lineKind(l) {
+    if (l.miles > 0 && l.receipts === 0) return "nofuel";
+    return null;
+  }
+  function renderTable(res) {
+    var tb = $("jur-body"); clear(tb);
+    var q = search.trim().toLowerCase();
+    var shown = res.lines.filter(function (l) {
+      if (q && !(l.name.toLowerCase().indexOf(q) >= 0 || l.key.toLowerCase().indexOf(q) >= 0)) return false;
+      if (filter === "due") return l.total !== null && l.total > 0;
+      if (filter === "credit") return l.total !== null && l.total < 0;
+      if (filter === "nofuel") return l.miles > 0 && l.receipts === 0;
+      return true;
+    });
+    if (!hasData()) {
+      var tr0 = el("tr"); var td0 = el("td", { colspan: "9", "class": "empty-cell" }, "No files loaded yet."); tr0.appendChild(td0); tb.appendChild(tr0);
+    }
+    shown.forEach(function (l) {
+      var tr = el("tr");
+      function td(label, text, cls) { var c = el("td", { "data-label": label }, text); if (cls) c.className = cls; tr.appendChild(c); return c; }
+      var c0 = td("Jurisdiction", null, "c-state");
+      c0.appendChild(el("span", { "class": "st-name" }, l.name));
+      c0.appendChild(el("span", { "class": "st-code" }, l.key));
+      if (l.miles > 0 && l.receipts === 0) c0.appendChild(el("span", { "class": "tag-nofuel" }, "no fuel receipts"));
+      if (l.taxPaidGallons > 0 && l.miles === 0) c0.appendChild(el("span", { "class": "tag-nofuel" }, "fuel, no miles"));
+      td("Taxable miles", E.fmtNum(l.miles, 0), "n");
+      td("Taxable gallons", l.taxableGallons === null ? "—" : E.fmtNum(l.taxableGallons, 2), "n");
+      td("Tax-paid gallons", E.fmtNum(l.taxPaidGallons, 2), "n");
+      var cn = td("Net gallons", l.netGallons === null ? "—" : E.fmtNum(l.netGallons, 2), "n");
+      td("Rate", "$" + l.rate.toFixed(4), "n");
+      var ct = td("Tax / credit", l.tax === null ? "—" : E.fmtMoney(l.tax), "n");
+      td("Surcharge", l.surcharge ? E.fmtMoney(l.surcharge) : "—", "n");
+      var cl = td("Line total", l.total === null ? "—" : E.fmtMoney(l.total), "n");
+      [ct, cl].forEach(function (c, i) { var v = i ? l.total : l.tax; if (v !== null && v < 0) c.classList.add("neg"); else if (v !== null && v > 0) c.classList.add("pos"); });
+      if (l.netGallons !== null && l.netGallons < 0) cn.classList.add("neg");
+      tb.appendChild(tr);
+    });
+    var tf = $("jur-foot"); clear(tf);
+    if (hasData() && res.lines.length) {
+      var tr = el("tr");
+      tr.appendChild(el("th", { scope: "row" }, "Total"));
+      var sum = function (k) { return res.lines.reduce(function (a, l) { return a + (l[k] || 0); }, 0); };
+      tr.appendChild(el("td", { "class": "n", "data-label": "Taxable miles" }, E.fmtNum(sum("miles"), 0)));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Taxable gallons" }, E.fmtNum(sum("taxableGallons"), 2)));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Tax-paid gallons" }, E.fmtNum(sum("taxPaidGallons"), 2)));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Net gallons" }, E.fmtNum(sum("netGallons"), 2)));
+      tr.appendChild(el("td", { "class": "n" }, ""));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Tax / credit" }, E.fmtMoney(sum("tax"))));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Surcharge" }, E.fmtMoney(sum("surcharge"))));
+      tr.appendChild(el("td", { "class": "n", "data-label": "Line total" }, E.fmtMoney(res.netTotal)));
+      tf.appendChild(tr);
+    }
+    $("table-count").textContent = hasData() ? "Showing " + shown.length + " of " + res.lines.length + " jurisdiction lines." : "";
+    $("results-sub").textContent = hasData() ? qLabel(quarter()) + " · " + "fleet MPG " + (res.mpg === null ? "not available" : E.fmtNum(res.mpg, 2)) + ". Estimated figures for filing prep; not tax advice." : "Load files to see results.";
+  }
+
+  function renderTrucks(res) {
+    var tb = $("truck-body"); clear(tb);
+    if (!res.trucks.length) { var tr0 = el("tr"); tr0.appendChild(el("td", { colspan: "5", "class": "empty-cell" }, "No vehicles loaded yet.")); tb.appendChild(tr0); return; }
+    res.trucks.forEach(function (t) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { "data-label": "Vehicle", "class": "c-state st-name" }, t.truck));
+      tr.appendChild(el("td", { "data-label": "Miles", "class": "n" }, E.fmtNum(t.miles, 0)));
+      tr.appendChild(el("td", { "data-label": "Gallons", "class": "n" }, E.fmtNum(t.gallons, 1)));
+      tr.appendChild(el("td", { "data-label": "MPG", "class": "n" }, t.mpg === null ? "—" : E.fmtNum(t.mpg, 2)));
+      var c = el("td", { "data-label": "Review band" });
+      var out = t.mpg !== null && (t.mpg < E.MPG_LOW || t.mpg > E.MPG_HIGH);
+      c.appendChild(el("span", { "class": "badge " + (t.mpg === null ? "b-empty" : out ? "b-crossed" : "b-monitoring") }, t.mpg === null ? "No MPG" : out ? "Outside 4.0–9.5" : "Within 4.0–9.5"));
+      tr.appendChild(c);
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderFlags(res) {
+    var ul = $("flag-list"); clear(ul);
+    if (!hasData()) { ul.appendChild(el("li", { "class": "flag-empty" }, "Load files to run the audit-risk checks.")); return; }
+    if (!res.flags.length) { ul.appendChild(el("li", { "class": "flag-empty ok" }, "No audit-risk flags found for this quarter. Keep your trip records and receipts with the return anyway.")); return; }
+    res.flags.forEach(function (f) {
+      var li = el("li", { "class": "flag sev-" + f.severity });
+      var head = el("div", { "class": "flag-head" });
+      head.appendChild(el("span", { "class": "sev" }, f.severity === "high" ? "High" : f.severity === "medium" ? "Medium" : "Low"));
+      head.appendChild(el("span", { "class": "flag-type" }, f.type));
+      if (f.truck) head.appendChild(el("span", { "class": "flag-meta" }, "Vehicle " + f.truck));
+      if (f.jurisdiction) head.appendChild(el("span", { "class": "flag-meta" }, f.jurisdiction));
+      li.appendChild(head);
+      li.appendChild(el("p", null, f.detail));
+      ul.appendChild(li);
+    });
+  }
+
+  var previewCache = null;
+  function previewResult() {
+    if (previewCache) return previewCache;
+    try {
+      var m = importText("miles", "sample-mileage", sampleText("sample-miles"), true);
+      var f = importText("fuel", "sample-fuel", sampleText("sample-fuel"), true);
+      previewCache = E.analyze(m ? m.rows : [], f ? f.rows : [], E.RATES, { quarter: "2026Q4" });
+    } catch (e) { previewCache = null; }
+    return previewCache;
+  }
+  function renderHero(res) {
+    var on = hasData();
+    var pv = on ? res : previewResult();
+    $("hero-odo").textContent = pv ? String(Math.round(pv.totalMiles)).padStart(6, "0") : "——————";
+    $("hero-gal").textContent = pv ? E.fmtNum(pv.totalGallons, 1) : "—";
+    $("hero-mpg").textContent = pv && pv.mpg !== null ? E.fmtNum(pv.mpg, 2) : "—";
+    $("hero-jur").textContent = pv ? String(pv.jurisdictions) : "—";
+    $("hero-net").textContent = pv && pv.mpg !== null ? E.fmtMoney(pv.netTotal) : "—";
+    var hk = $("hero-net-k");
+    if (hk) hk.textContent = pv && pv.mpg !== null && pv.netTotal < 0 ? "Estimated net credit" : "Estimated net tax";
+    $("hero-q").textContent = on ? qLabel(quarter()) : "Q4 2026 · sample preview";
+    var ul = $("hero-stamps"); clear(ul);
+    if (!pv) { ul.appendChild(el("li", { "class": "stamp" }, "Load the sample or your CSVs")); return; }
+    var types = {};
+    pv.flags.forEach(function (f) { types[f.type] = (types[f.type] || 0) + 1; });
+    var keys = Object.keys(types);
+    if (!keys.length) ul.appendChild(el("li", { "class": "stamp ok" }, "No flags"));
+    keys.slice(0, 4).forEach(function (k) { ul.appendChild(el("li", { "class": "stamp" }, (on ? "" : "Sample: ") + k + (types[k] > 1 ? " ×" + types[k] : ""))); });
+  }
+
+  /* ---------- rates ---------- */
+  function renderRates() {
+    var tb = $("rate-body"); clear(tb);
+    $("rates-label").textContent = E.RATES_LABEL + ". Preloaded values are a convenience copy, not the official matrix.";
+    rates.forEach(function (r, i) {
+      var tr = el("tr");
+      var c0 = el("td", { "data-label": "Jurisdiction", "class": "c-state" });
+      c0.appendChild(el("span", { "class": "st-name" }, r.name)); c0.appendChild(el("span", { "class": "st-code" }, r.code));
+      tr.appendChild(c0);
+      [["rate", "Diesel rate ($/gal)"], ["surcharge", "Surcharge ($/gal)"]].forEach(function (f) {
+        var td = el("td", { "data-label": f[1] });
+        var inp = el("input", { type: "text", inputmode: "decimal", "class": "rate-input", id: "rate-" + f[0] + "-" + i, value: r[f[0]].toFixed(4), "aria-label": f[1] + " for " + r.name });
+        inp.addEventListener("change", function () {
+          var v = E.parseNum(inp.value);
+          if (v === null || !isFinite(v) || v < 0 || v > 5) { inp.value = r[f[0]].toFixed(4); inp.setAttribute("aria-invalid", "true"); return; }
+          inp.removeAttribute("aria-invalid");
+          r[f[0]] = v; inp.value = v.toFixed(4);
+          renderAll();
+        });
+        td.appendChild(inp); tr.appendChild(td);
+      });
+      tr.appendChild(el("td", { "data-label": "Notes", "class": "rule-txt" }, r.note || ""));
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ---------- export ---------- */
+  function updateExportButtons() {
+    var ok = $("review-ack").checked && hasData();
+    $("btn-csv").disabled = !ok; $("btn-json").disabled = !ok;
+    $("export-status").textContent = !hasData() ? "Load files first, then tick the review box to enable downloads." : ok ? "Downloads enabled." : "Tick the review box to enable downloads.";
+  }
+  function n(x, dp) { return x === null || x === undefined ? "" : x.toFixed(dp); }
+  function exportCSV() {
+    if ($("btn-csv").disabled) return;
+    var res = currentResult();
+    var L = [];
+    L.push(["Mapline Ops - IFTA Quarterly Fuel Tax Filing-Prep Worksheet"].map(E.csvCell).join(","));
+    L.push(["Quarter", quarter() || "All dates", "Base jurisdiction", $("base-jur").value.trim()].map(E.csvCell).join(","));
+    L.push(["Total miles", n(res.totalMiles, 1), "Tax-paid gallons", n(res.totalGallons, 3), "Fleet MPG", n(res.mpg, 2), "Estimated net tax/credit", n(res.netTotal, 2)].map(E.csvCell).join(","));
+    L.push(["Mileage sources", milesSources.map(function (s) { return s.name; }).join("; "), "Fuel sources", fuelSources.map(function (s) { return s.name; }).join("; ")].map(E.csvCell).join(","));
+    L.push([DISCLAIMER].map(E.csvCell).join(","));
+    L.push("");
+    var keys = ["Jurisdiction", "Code", "Taxable miles", "Taxable gallons", "Tax-paid gallons", "Net gallons", "Rate", "Tax/credit", "Surcharge rate", "Surcharge", "Line total"];
+    L.push(keys.map(E.csvCell).join(","));
+    res.lines.forEach(function (l) { L.push([l.name, l.key, n(l.miles, 1), n(l.taxableGallons, 2), n(l.taxPaidGallons, 3), n(l.netGallons, 2), l.rate.toFixed(4), n(l.tax, 2), l.surchargeRate.toFixed(4), n(l.surcharge, 2), n(l.total, 2)].map(E.csvCell).join(",")); });
+    L.push("");
+    L.push(["Vehicle", "Miles", "Gallons", "MPG"].map(E.csvCell).join(","));
+    res.trucks.forEach(function (t) { L.push([t.truck, n(t.miles, 1), n(t.gallons, 3), n(t.mpg, 2)].map(E.csvCell).join(",")); });
+    L.push("");
+    L.push(["Severity", "Flag", "Vehicle", "Jurisdiction", "Detail"].map(E.csvCell).join(","));
+    res.flags.forEach(function (f) { L.push([f.severity, f.type, f.truck, f.jurisdiction, f.detail].map(E.csvCell).join(",")); });
+    E.download("ifta-filing-prep-" + (quarter() || "all") + ".csv", "\uFEFF" + L.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+    $("export-status").textContent = "Worksheet CSV downloaded.";
+  }
+  function exportJSON() {
+    if ($("btn-json").disabled) return;
+    var res = currentResult();
+    var obj = {
+      schema: "mapline-ops/ifta-fuel-tax-checker/v1", generated: new Date().toISOString(), quarter: quarter() || "all", base_jurisdiction: $("base-jur").value.trim(),
+      mileage_sources: milesSources.map(function (s) { return { name: s.name, rows: s.rows.length }; }),
+      fuel_sources: fuelSources.map(function (s) { return { name: s.name, rows: s.rows.length }; }),
+      totals: { total_miles: res.totalMiles, tax_paid_gallons: res.totalGallons, fleet_mpg: res.mpg, estimated_net_tax_or_credit: res.netTotal, tax_due_lines: res.due, credit_lines: res.credit, surcharges: res.surchargeTotal },
+      jurisdictions: res.lines.map(function (l) { return { code: l.key, name: l.name, taxable_miles: l.miles, taxable_gallons: l.taxableGallons, tax_paid_gallons: l.taxPaidGallons, net_gallons: l.netGallons, rate: l.rate, tax_or_credit: l.tax, surcharge_rate: l.surchargeRate, surcharge: l.surcharge, line_total: l.total }; }),
+      vehicles: res.trucks.map(function (t) { return { vehicle: t.truck, miles: E.roundHalf(t.miles, 1), gallons: E.roundHalf(t.gallons, 3), mpg: t.mpg }; }),
+      audit_flags: res.flags, rates_used: rates.map(function (r) { return { code: r.code, rate: r.rate, surcharge: r.surcharge }; }),
+      disclaimer: DISCLAIMER
+    };
+    E.download("ifta-filing-prep-" + (quarter() || "all") + ".json", JSON.stringify(obj, null, 2), "application/json");
+    $("export-status").textContent = "Worksheet JSON downloaded.";
+  }
+
+  /* ---------- upload & mapper ---------- */
+  function setStatus(msg, kind) { var e = $("data-status"); e.textContent = msg; e.className = "notice" + (kind ? " " + kind : ""); }
+  function readFiles(kind, files) {
+    Array.prototype.forEach.call(files || [], function (f) { queue.push({ kind: kind, file: f }); });
+    nextFile();
+  }
+  function nextFile() {
+    if (pending || !queue.length) return;
+    var item = queue.shift();
+    if (item.file.size > 25 * 1024 * 1024) { setStatus(item.file.name + " is larger than 25 MB. Split the export and try again.", "err"); nextFile(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var rows = E.parseCSV(String(reader.result || ""));
+      if (rows.length < 2) { setStatus(item.file.name + " has no data rows.", "err"); nextFile(); return; }
+      openMapper(item.kind, item.file.name, rows);
+    };
+    reader.onerror = function () { setStatus("Could not read " + item.file.name + ".", "err"); nextFile(); };
+    reader.readAsText(item.file);
+  }
+  var FIELD_LABELS = {
+    miles: [["date", "Date"], ["truck", "Vehicle / unit"], ["jur", "Jurisdiction (state/province) *"], ["miles", "Miles (or km) *"], ["odoStart", "Odometer start"], ["odoEnd", "Odometer end"]],
+    fuel: [["date", "Transaction date"], ["truck", "Vehicle / unit"], ["jur", "Jurisdiction (state/province) *"], ["gallons", "Gallons (or litres) *"], ["amount", "Total amount"], ["fuelType", "Fuel / product type"], ["receipt", "Receipt / transaction no."]]
+  };
+  function openMapper(kind, name, rows) {
+    var hi = E.findHeaderRow(rows);
+    pending = { kind: kind, name: name, rows: rows, headerIdx: hi };
+    var headers = rows[hi];
+    var guess = E.guessMapping(headers, kind);
+    $("mapper-h").textContent = "Map the columns in " + name + " (" + (kind === "miles" ? "mileage" : "fuel receipts") + ")";
+    var missing = ["jur"].concat(kind === "miles" ? [] : ["gallons"]).filter(function (k) { return guess[k] < 0; });
+    $("mapper-detected").textContent = (hi > 0 ? "Skipped " + hi + " line" + (hi === 1 ? "" : "s") + " above the header. " : "") + (missing.length ? "Some required columns were not recognized. Choose them below." : "Columns were auto-detected. Check them, then import.");
+    var grid = $("mapper-fields"); clear(grid);
+    FIELD_LABELS[kind].forEach(function (f) {
+      var wrap = el("div", { "class": "field" });
+      wrap.appendChild(el("label", { "for": "map-" + f[0] }, f[1]));
+      var sel = el("select", { id: "map-" + f[0] });
+      sel.appendChild(el("option", { value: "-1" }, "— not in this file —"));
+      headers.forEach(function (h, i) { sel.appendChild(el("option", { value: String(i) }, (String(h).trim() || "(column " + (i + 1) + ")") + "  [col " + (i + 1) + "]")); });
+      sel.value = String(guess[f[0]]);
+      wrap.appendChild(sel); grid.appendChild(wrap);
+    });
+    $("map-units").value = "us";
+    var pt = $("preview-table"); clear(pt);
+    var hr = el("tr"); headers.forEach(function (h) { hr.appendChild(el("th", { scope: "col" }, String(h).trim())); }); var th = el("thead"); th.appendChild(hr); pt.appendChild(th);
+    var tb = el("tbody");
+    rows.slice(hi + 1, hi + 5).forEach(function (r) { var tr = el("tr"); headers.forEach(function (_, i) { tr.appendChild(el("td", null, String(r[i] === undefined ? "" : r[i]).slice(0, 60))); }); tb.appendChild(tr); });
+    pt.appendChild(tb);
+    $("mapper").hidden = false;
+    $("mapper").scrollIntoView({ block: "nearest" });
+    $("map-jur").focus();
+  }
+  function importPending() {
+    if (!pending) return;
+    var map = {};
+    FIELD_LABELS[pending.kind].forEach(function (f) { map[f[0]] = parseInt($("map-" + f[0]).value, 10); });
+    var metric = $("map-units").value === "metric";
+    var opts = { datefmt: $("map-datefmt").value, km: metric, liters: metric };
+    if (map.jur < 0 || (pending.kind === "fuel" && map.gallons < 0) || (pending.kind === "miles" && map.miles < 0 && (map.odoStart < 0 || map.odoEnd < 0))) {
+      setStatus("Choose the jurisdiction column and the " + (pending.kind === "miles" ? "miles column (or both odometer columns)" : "gallons column") + " before importing.", "err");
+      return;
+    }
+    var built = pending.kind === "miles" ? E.buildMiles(pending.rows, pending.headerIdx, map, opts, pending.name) : E.buildFuel(pending.rows, pending.headerIdx, map, opts, pending.name);
+    var src = { kind: pending.kind, name: pending.name, rows: built.rows, issues: built.issues, skipped: built.skipped };
+    if (pending.kind === "miles") { milesSources = milesSources.filter(function (s) { return !s.sample; }); milesSources.push(src); }
+    else { fuelSources = fuelSources.filter(function (s) { return !s.sample; }); fuelSources.push(src); }
+    milesSources = milesSources.filter(function (s) { return !s.sample; }); fuelSources = fuelSources.filter(function (s) { return !s.sample; });
+    var msg = pending.name + ": imported " + built.rows.length + " rows.";
+    pending = null; $("mapper").hidden = true;
+    renderAll(); setStatus(msg);
+    nextFile();
+  }
+
+  function renderAll() {
+    var res = currentResult();
+    renderSources(); renderKpis(res); renderTable(res); renderTrucks(res); renderFlags(res); renderHero(res); updateExportButtons();
+    if (hasData()) {
+      var m = allMiles().length, f = allFuel().length;
+      $("data-status").textContent = m + " mileage rows and " + f + " fuel receipts loaded.";
+    } else {
+      setStatus("No files loaded yet. Load the sample or upload your CSVs.");
+    }
+  }
+
+  function init() {
+    renderRates();
+    $("btn-sample").addEventListener("click", loadSample);
+    $("btn-sample-hero").addEventListener("click", function () { loadSample(); $("results").scrollIntoView(); });
+    $("btn-clear").addEventListener("click", function () { milesSources = []; fuelSources = []; queue = []; pending = null; $("mapper").hidden = true; renderAll(); });
+    $("quarter").addEventListener("change", renderAll);
+    $("file-miles").addEventListener("change", function (e) { readFiles("miles", e.target.files); e.target.value = ""; });
+    $("file-fuel").addEventListener("change", function (e) { readFiles("fuel", e.target.files); e.target.value = ""; });
+    [["drop-miles", "miles"], ["drop-fuel", "fuel"]].forEach(function (d) {
+      var drop = $(d[0]);
+      ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("drag"); }); });
+      ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("drag"); }); });
+      drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) readFiles(d[1], e.dataTransfer.files); });
+    });
+    $("btn-import").addEventListener("click", importPending);
+    $("btn-cancel-import").addEventListener("click", function () { pending = null; $("mapper").hidden = true; setStatus("File skipped."); nextFile(); });
+    $("jur-search").addEventListener("input", function (e) { search = e.target.value; renderTable(currentResult()); });
+    Array.prototype.forEach.call(document.querySelectorAll("#line-filter .chip"), function (b) {
+      b.addEventListener("click", function () {
+        filter = b.dataset.filter;
+        Array.prototype.forEach.call(document.querySelectorAll("#line-filter .chip"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        renderTable(currentResult());
+      });
+    });
+    $("btn-reset-rates").addEventListener("click", function () { rates = E.RATES.map(function (r) { return Object.assign({}, r); }); renderRates(); renderAll(); });
+    $("review-ack").addEventListener("change", updateExportButtons);
+    $("btn-csv").addEventListener("click", exportCSV);
+    $("btn-json").addEventListener("click", exportJSON);
+    renderAll();
+    window.IFTA._state = function () { return { milesSources: milesSources, fuelSources: fuelSources, rates: rates, result: currentResult() }; };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
+</html>
