@@ -238,6 +238,11 @@
     .faq details { border-bottom: 1px solid var(--rule-strong); padding: 10px 0; }
     .faq summary { cursor: pointer; font-weight: 700; font-size: 16.5px; }
 
+    .header-nav a:focus-visible, .footer-guides-nav a:focus-visible { outline: 3px solid #E2C46A; outline-offset: 2px; }
+    .footer-guides-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid rgba(244,239,230,.2); }
+    .footer-guides-nav .footer-guides-label { color: #F4EFE6; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .footer-guides-nav a { color: #E2C46A; font-weight: 600; text-underline-offset: 3px; padding: 4px 0; }
+    .footer-guides-nav a:hover { color: #fff; }
     .site-footer { background: var(--navy); color: #D7DCE8; padding: 30px 0; font-size: 14px; }
     .site-footer strong { color: #F4EFE6; }
     .site-footer p { margin: 0 0 8px; }
@@ -642,6 +647,7 @@ Transaction Date,Unit,State,Gallons,Total Amount,Merchant,City,Receipt No
         <a href="#flags">Audit flags</a>
         <a href="#rates">Rates</a>
         <a href="#export">Export</a>
+        <a href="/guides/">Guides</a>
         <a href="#pro" class="nav-pro">Pro Pack</a>
       </nav>
     </div>
@@ -913,6 +919,12 @@ Transaction Date,Unit,State,Gallons,Total Amount,Merchant,City,Receipt No
 
   <footer class="site-footer">
     <div class="wrap">
+      <nav class="footer-guides-nav" aria-label="IFTA guides">
+        <span class="footer-guides-label">Guides</span>
+        <a href="/guides/">All Guides</a>
+        <a href="/guides/ifta-quarterly-audit-checklist/">IFTA Quarterly Audit Checklist</a>
+        <a href="/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/">MPG Gap &amp; Fuel Receipt Reconciliation</a>
+      </nav>
       <p><strong>Private by design:</strong> Your mileage files, fuel receipts, and results stay 100% in your browser; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
       <p><strong>Informational only — not tax or legal advice:</strong> This checker is a filing-prep and audit-risk worksheet. It does not prepare, sign, or file returns or determine what you owe. Rates are preloaded for convenience and can be edited; verify every figure against the official IFTA, Inc. quarterly tax rate matrix and your base jurisdiction before filing.</p>
       <p><strong>Independent:</strong> Mapline Ops is not affiliated with, endorsed by, or sponsored by IFTA, Inc., any state, provincial, or federal agency, Motive, Samsara, WEX, Comdata, EFS, or any ELD or fuel-card provider. IFTA is a trademark of its owner; all product names are trademarks of their respective owners.</p>

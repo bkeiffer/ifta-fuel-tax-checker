@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IFTA MPG Gap &amp; Fuel Receipt Reconciliation: Find Missing Miles and Gallons | Mapline Ops</title>
+  <meta name="description" content="How to reconcile fleet MPG, fuel-card receipts, and odometer readings for an IFTA quarter: what moves fleet MPG, how duplicate or missing receipts distort tax-paid gallons, and how to resolve odometer gaps.">
+  <link rel="canonical" href="https://maplineops-ifta-checker.pages.dev/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/">
+  <meta property="og:title" content="IFTA MPG Gap &amp; Fuel Receipt Reconciliation: Find Missing Miles and Gallons | Mapline Ops">
+  <meta property="og:description" content="How to reconcile fleet MPG, fuel-card receipts, and odometer readings for an IFTA quarter: what moves fleet MPG, how duplicate or missing receipts distort tax-paid gallons, and how to resolve odometer gaps.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://maplineops-ifta-checker.pages.dev/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/">
+  <meta property="og:site_name" content="Mapline Ops">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2314213D'/%3E%3Cpath d='M4 15V8h9v7M13 10h4l3 3v2h-7' fill='none' stroke='%23F4EFE6' stroke-width='1.6'/%3E%3Ccircle cx='7.5' cy='16.5' r='1.8' fill='%23C9A227'/%3E%3Ccircle cx='16.5' cy='16.5' r='1.8' fill='%23C9A227'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/guides/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"IFTA MPG gaps and fuel receipt reconciliation","description":"How to reconcile fleet MPG, fuel-card receipts, and odometer readings for an IFTA quarter: what moves fleet MPG, how duplicate or missing receipts distort tax-paid gallons, and how to resolve odometer gaps.","url":"https://maplineops-ifta-checker.pages.dev/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/","datePublished":"2026-12-25","dateModified":"2026-12-25","inLanguage":"en","author":{"@type":"Organization","name":"Mapline Ops"},"publisher":{"@type":"Organization","name":"Mapline Ops","url":"https://maplineops-ifta-checker.pages.dev/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://maplineops-ifta-checker.pages.dev/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why did my fleet MPG jump this quarter?","acceptedAnswer":{"@type":"Answer","text":"A jump often means fuel is missing from the records, kilometres were entered as miles, or miles were overstated. Compare receipt gallons with the fuel-card statement and check distance units."}},{"@type":"Question","name":"Should I delete every duplicate receipt flag?","acceptedAnswer":{"@type":"Answer","text":"Not automatically. Confirm each flagged pair against the fuel-card statement, since two genuine purchases can occasionally match."}},{"@type":"Question","name":"Do miles in a state where I bought no fuel cause a penalty?","acceptedAnswer":{"@type":"Answer","text":"Not by themselves. Trucks often drive through a state without fueling. Keep records that support the miles in case an auditor asks."}},{"@type":"Question","name":"Does this reconciliation replace my filed return?","acceptedAnswer":{"@type":"Answer","text":"No. It is a filing-prep aid, not tax or legal advice. File with your base jurisdiction using official rates."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"IFTA Quarterly Fuel Tax & Mileage Audit Checker","item":"https://maplineops-ifta-checker.pages.dev/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://maplineops-ifta-checker.pages.dev/guides/"},{"@type":"ListItem","position":3,"name":"MPG Gap &amp; Fuel Receipt Reconciliation","item":"https://maplineops-ifta-checker.pages.dev/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/"}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="/">
+        <span class="brand-mark" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#14213D"/><path d="M4 15V8h9v7M13 10h4l3 3v2h-7" fill="none" stroke="#F4EFE6" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="16.5" r="1.8" fill="#C9A227"/><circle cx="16.5" cy="16.5" r="1.8" fill="#C9A227"/></svg></span>
+        <span class="brand-name">Mapline Ops</span>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-product">IFTA Quarterly Fuel Tax Checker</span>
+      </a>
+      <div class="topbar-right">
+        <div class="nav-links">
+          <a class="nav-link" href="/">IFTA Checker</a>
+          <a class="nav-link is-active" href="/guides/" aria-current="true">Guides</a>
+        </div>
+        <div class="privacy-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <span>Fleet files stay in your browser</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="guide-shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a href="/guides/">Guides</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page">MPG Gap &amp; Fuel Receipt Reconciliation</span>
+    </nav>
+
+    <div class="article-layout">
+      <article class="article-card">
+        <header class="article-header">
+          <div class="eyebrow">Reconciliation walkthrough</div>
+          <h1>IFTA MPG gaps and fuel receipt reconciliation</h1>
+          <p class="article-lead">Most IFTA surprises trace back to a mismatch between miles, fuel, and odometer readings. This guide shows how those three records connect, what a gap in each one does to your return, and how to reconcile them with your ELD and fuel-card exports.</p>
+          <div class="article-meta">
+            <span>Updated Dec 25, 2026</span>
+            <span>8 min read</span>
+            <span>Filing prep &amp; audit readiness</span>
+          </div>
+        </header>
+
+        <div class="article-body">
+
+          <h2 id="why">Why MPG Matters on Every Line</h2>
+          <p>IFTA spreads fuel tax across jurisdictions by miles. Your fleet average MPG converts each jurisdiction's miles into the gallons it is treated as having used. If MPG is too high, taxable gallons are understated everywhere; if it is too low, they are overstated. That is why a single bad fuel total can change the tax on every line of the return.</p>
+
+          <h2 id="calc">How Fleet MPG Is Calculated</h2>
+          <div class="formula-card" tabindex="0"><strong>Fleet MPG</strong> = total miles (all qualified vehicles) &divide; total tax-paid gallons<br>Example: 48,522 miles &divide; 9,545.4 gallons = 5.08 MPG</div>
+          <p>The example uses the checker's fictional sample fleet. Your own number will differ, but the method is the same: one fleet-wide figure for the quarter, not a separate MPG per state.</p>
+
+          <h2 id="moves">What Moves Fleet MPG</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Causes of fleet MPG changes">
+            <table class="spec-table state-table">
+              <thead><tr><th scope="col">What happened</th><th scope="col">Effect on fleet MPG</th><th scope="col">What to check</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Fuel receipts missing</th><td data-label="Effect on fleet MPG">MPG rises</td><td data-label="What to check">Compare loaded receipts with the fuel-card statement total.</td></tr>
+                <tr><th scope="row">Duplicate receipts</th><td data-label="Effect on fleet MPG">MPG falls</td><td data-label="What to check">Look for the same date, vehicle, gallons, and amount twice.</td></tr>
+                <tr><th scope="row">DEF or reefer fuel counted</th><td data-label="Effect on fleet MPG">MPG falls</td><td data-label="What to check">Filter by product if your export has a product column.</td></tr>
+                <tr><th scope="row">Miles missing (odometer gaps, lost trips)</th><td data-label="Effect on fleet MPG">MPG falls</td><td data-label="What to check">Check odometer continuity for each vehicle.</td></tr>
+                <tr><th scope="row">Litres entered as gallons</th><td data-label="Effect on fleet MPG">MPG falls</td><td data-label="What to check">Confirm volume units, especially for Canadian purchases.</td></tr>
+                <tr><th scope="row">Kilometres entered as miles</th><td data-label="Effect on fleet MPG">MPG rises</td><td data-label="What to check">Confirm distance units on ELD exports.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The checker flags fleet or vehicle MPG below 4.0 or above 9.5 as a review prompt. Even inside that range, a noticeable change from your own recent quarters is worth a look.</p>
+
+          <h2 id="receipts">Reconciling Fuel Receipts</h2>
+          <ol>
+            <li>Total the gallons on the fuel-card statement for the quarter.</li>
+            <li>Total the gallons in the receipts you loaded into the checker.</li>
+            <li>If they differ, sort both by date and vehicle and find the rows that appear in only one list.</li>
+            <li>Add cash or card purchases made outside the fuel card, if you have receipts for them.</li>
+            <li>Remove purchases outside the quarter and non-propulsion products.</li>
+          </ol>
+          <pre class="csv-block" tabindex="0" aria-label="Sample fuel-card receipt rows">Transaction Date,Unit,State,Gallons,Total Amount,Merchant,City,Receipt No
+2026-10-03,T-101,AZ,142.500,648.23,Pilot,Kingman,FT-7001
+2026-10-05,T-101,TX,128.200,539.55,Love's,Amarillo,FT-7002</pre>
+
+          <h2 id="dupes">Duplicate Receipts</h2>
+          <p>Duplicates often come from downloading overlapping statement periods or combining a fuel-card export with manually entered receipts. The checker flags receipts that match on date, vehicle, jurisdiction, gallons, and amount. Confirm each one against the statement before removing it, because two real purchases of the same size on the same day are possible.</p>
+
+          <h2 id="nofuel">Miles With No Fuel, and Fuel With No Miles</h2>
+          <p>A jurisdiction with miles but zero fuel receipts is common when trucks pass through without stopping. It is flagged because auditors compare fuel bought with miles driven, so keep trip records that support the miles. Fuel bought in a jurisdiction with no recorded miles is less common and usually points to a missing trip, a wrong state on a receipt, or a vehicle mix-up.</p>
+
+          <h2 id="odo">Odometer Gaps and Overlaps</h2>
+          <ul>
+            <li><strong>Gap:</strong> the next leg starts at a higher reading than the previous leg ended, so some miles are unaccounted for.</li>
+            <li><strong>Overlap:</strong> the next leg starts before the previous leg ended, so some miles may be counted twice.</li>
+            <li><strong>Leg mismatch:</strong> the odometer difference on a row does not match the miles reported on that row.</li>
+          </ul>
+          <p>Resolve each one against trip records, and assign any recovered miles to the jurisdiction where they were driven.</p>
+
+          <h2 id="steps">A Reconciliation Routine</h2>
+          <ol class="checklist">
+            <li>Load the mileage and fuel-card CSVs and confirm the column mapping and units.</li>
+            <li>Compare fleet MPG with the prior quarter.</li>
+            <li>Reconcile receipt gallons to the fuel-card statement and clear duplicates.</li>
+            <li>Review miles-with-no-fuel and fuel-with-no-miles jurisdictions.</li>
+            <li>Close odometer gaps, overlaps, and leg mismatches.</li>
+            <li>Export the worksheet and keep it with the supporting records and notes.</li>
+          </ol>
+
+          <h2 id="faq">Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>Why did my fleet MPG jump this quarter?</summary>
+              <div class="faq-answer"><p>A jump often means fuel is missing from the records, kilometres were entered as miles, or miles were overstated. Compare receipt gallons with the fuel-card statement and check distance units.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Should I delete every duplicate receipt flag?</summary>
+              <div class="faq-answer"><p>Not automatically. Confirm each flagged pair against the fuel-card statement, since two genuine purchases can occasionally match.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Do miles in a state where I bought no fuel cause a penalty?</summary>
+              <div class="faq-answer"><p>Not by themselves. Trucks often drive through a state without fueling. Keep records that support the miles in case an auditor asks.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Does this reconciliation replace my filed return?</summary>
+              <div class="faq-answer"><p>No. It is a filing-prep aid, not tax or legal advice. File with your base jurisdiction using official rates.</p></div>
+            </details>
+          </div>
+        </div>
+      </article>
+
+      <aside class="toc-sidebar" aria-label="On this page">
+        <div class="toc-box">
+          <div class="toc-title">On this page</div>
+          <ul class="toc-list">
+            <li><a href="#why">Why MPG matters on every line</a></li>
+            <li><a href="#calc">How fleet MPG is calculated</a></li>
+            <li><a href="#moves">What moves fleet MPG</a></li>
+            <li><a href="#receipts">Reconciling fuel receipts</a></li>
+            <li><a href="#dupes">Duplicate receipts</a></li>
+            <li><a href="#nofuel">Miles with no fuel, fuel with no miles</a></li>
+            <li><a href="#odo">Odometer gaps and overlaps</a></li>
+            <li><a href="#steps">A reconciliation routine</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-cta">
+          <h3>Reconcile miles, fuel, and odometers</h3>
+          <p>See fleet and vehicle MPG, duplicate receipts, and odometer gaps for the quarter.</p>
+          <a class="btn btn-primary" href="/">Open the free tool &rarr;</a>
+          <a class="btn btn-pro" href="https://whop.com/checkout/ch_aIJDE4dJ99FiOmF/" target="_blank" rel="noopener">Get the Audit &amp; Filing Prep Pro Pack ($29)</a>
+        </div>
+      </aside>
+    </div>
+
+    <section class="cta-banner" aria-label="Open the IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker">
+      <div>
+        <h2>Find the MPG and receipt gaps in your quarter</h2>
+        <p>Load your ELD mileage and fuel-card CSVs to see fleet MPG, duplicate receipts, missing fuel, and odometer gaps. Everything runs in your browser.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="/">Open the free IFTA Checker &rarr;</a>
+        <a class="btn btn-pro" href="https://whop.com/checkout/ch_aIJDE4dJ99FiOmF/" target="_blank" rel="noopener">Get the Audit &amp; Filing Prep Pro Pack ($29)</a>
+      </div>
+    </section>
+
+    <section class="related-section" aria-label="Related guides">
+      <h2>Keep reading</h2>
+      <div class="related-grid">
+        <a class="related-card" href="/guides/ifta-quarterly-audit-checklist/">
+          <strong>IFTA quarterly audit checklist: review the quarter before you file</strong>
+          <span>Ten checks to run on a quarter's mileage, fuel, and odometer records before you file the IFTA return or an auditor asks for them.</span>
+        </a>
+        <a class="related-card" href="/">
+          <strong>Open the free IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker</strong>
+          <span>Load mileage and fuel-card CSVs and review MPG, duplicate receipts, and odometer flags.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-links">
+        <a href="/">IFTA Quarterly Fuel Tax &amp; Mileage Audit Checker</a>
+        <a href="/guides/">All Guides</a>
+        <a href="/guides/ifta-quarterly-audit-checklist/">IFTA Quarterly Audit Checklist</a>
+        <a href="/guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/">MPG Gap &amp; Fuel Receipt Reconciliation</a>
+        <a href="https://whop.com/checkout/ch_aIJDE4dJ99FiOmF/" target="_blank" rel="noopener">Audit &amp; Filing Prep Pro Pack ($29) on Whop</a>
+      </div>
+      <p><strong>Privacy:</strong> Your mileage files, fuel receipts, and results stay 100% in your browser and are never uploaded; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Informational only &mdash; not tax or legal advice:</strong> This guide is a general filing-prep and record-keeping reference. It does not prepare, sign, or file returns or determine what you owe. IFTA rates, due dates, and record-keeping rules can change and can differ by base jurisdiction; verify every figure against the official IFTA, Inc. quarterly tax rate matrix and your base jurisdiction before filing.</p>
+      <p><strong>Independent:</strong> Mapline Ops is not affiliated with, endorsed by, or sponsored by IFTA, Inc., any state, provincial, or federal agency, Motive, Samsara, WEX, Comdata, EFS, or any ELD or fuel-card provider. IFTA is a trademark of its owner; all product names are trademarks of their respective owners.</p>
+      <p>&copy; 2026 Mapline Ops</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # IFTA Quarterly Fuel Tax & Mileage Audit Checker
 
-**Proposed live site:** [maplineops-ifta-checker.pages.dev](https://maplineops-ifta-checker.pages.dev) (Cloudflare Pages; deploy bundle prepared, not published by this build)
+**Live site:** [maplineops-ifta-checker.pages.dev](https://maplineops-ifta-checker.pages.dev) (Cloudflare Pages)
 
 A free, browser-local **IFTA quarterly fuel tax and mileage audit checker** for owner-operators, small fleets, and the people who prepare their quarterly returns. Drop in an ELD or GPS mileage-by-jurisdiction CSV and a fuel-card receipt CSV, map the columns, and the checker calculates fleet average MPG, then for every state and province: taxable miles, taxable gallons, tax-paid gallons, net taxable or credit gallons, and the estimated net tax due or credit. It also flags audit-risk patterns: fleet or vehicle MPG below 4.0 or above 9.5, miles in a jurisdiction with zero fuel receipts, duplicate receipt dates and amounts, and broken odometer continuity.
 
@@ -37,6 +37,12 @@ Red Mesa Freight LLC, Q4 2026: 48,522 miles, 9,545.4 tax-paid gallons, fleet MPG
 
 The optional [IFTA Quarterly Audit & Filing Prep Pro Pack](https://whop.com/checkout/ch_aIJDE4dJ99FiOmF/) is a $29 one-time download: reconciliation workbook, audit-readiness checklist, fuel receipt and odometer gap logs, and a standard-library Python batch reconciler. Informational templates only; not tax or legal advice.
 
+## Guides
+
+- [All guides](guides/index.html)
+- [IFTA Quarterly Audit Checklist](guides/ifta-quarterly-audit-checklist/index.html)
+- [IFTA MPG Gap & Fuel Receipt Reconciliation](guides/ifta-mpg-gap-and-fuel-receipt-reconciliation/index.html)
+
 ## Run locally
 
 ~~~bash
@@ -51,6 +57,7 @@ python3 -m http.server 8000
 ├── index.html    # App markup, styles, and logic (single file, no build step)
 ├── sample/       # Downloadable sample mileage and fuel-card CSVs
 ├── robots.txt
+├── guides/         # Guides hub and 2 SEO guides
 ├── sitemap.xml
 ├── docs/         # Screenshots used in this README
 ├── LICENSE
